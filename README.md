@@ -4,6 +4,10 @@ Isaac Lab tabletop scene with two LeRobot SO-101 arms, four movable colored cube
 
 The pharmacy objects use the supplied USD models, textures, convex collision shapes and masses. The bottles stand upright and the ointment tube rests on its side. The pharmacy materials have static friction 0.6, dynamic friction 0.5 and restitution 0. The tabletop uses the scene defaults of 0.5, 0.5 and 0 respectively.
 
+## 選擇實體或模擬遙控
+
+執行 `bash scripts/control.sh` 開啟選單，可選開啟場景、模擬遙控、實體遙控或模擬錄製。新增獨立的 `leader_publisher --target sim|real` 與實體 `follower_receiver`，不用開啟錄製介面也能遙控。完整啟動指令、校正與單位說明見 [SO-101 控制手冊](src/leader_controller/README.md)。原本的 dashboard 模擬錄製流程不變。
+
 ## 自動採集右臂示範
 
 從 IsaacLab repository 根目錄執行。自動採集會另外啟動一個 headless Isaac Sim，使用模擬右臂抓取藥膏並放入托盤。達到指定成功筆數後，會寫出 LeRobot v3 資料集並轉成 GR00T 格式。

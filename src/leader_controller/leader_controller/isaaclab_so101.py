@@ -16,17 +16,7 @@ from rclpy.qos import QoSProfile, qos_profile_sensor_data
 from sensor_msgs.msg import Image, JointState
 from std_srvs.srv import Trigger
 
-# USD revolute limits for the scene's default so101_new_calib model, in degrees.
-JOINT_LIMITS = {
-    "shoulder_pan": (-110.0, 110.0),
-    "shoulder_lift": (-100.0, 100.0),
-    "elbow_flex": (-96.8298, 96.8298),
-    "wrist_flex": (-95.0, 95.0),
-    "wrist_roll": (-157.2110, 162.7893),
-    "gripper": (-10.0, 100.0),
-}
-JOINTS = tuple(JOINT_LIMITS)
-ARM_JOINTS = JOINTS[:-1]
+from .joint_protocol import ARM_JOINTS, JOINTS, JOINT_LIMITS
 
 
 @RobotConfig.register_subclass("isaaclab_so101")

@@ -24,6 +24,9 @@ setup(
     },
     entry_points={
         'console_scripts': [
+            'leader_publisher = leader_controller.leader_publisher:main',
+            'follower_receiver = leader_controller.follower_receiver:main',
+            'record_isaaclab = leader_controller.record_isaaclab:main',
         ],
     },
 )
