@@ -1,0 +1,169 @@
+# =========================
+# ROS 2 / Colcon
+# =========================
+build/
+install/
+log/
+logs/
+.colcon/
+
+# =========================
+# Python
+# =========================
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+.eggs/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# =========================
+# Virtual Environments
+# =========================
+.venv/
+venv/
+env/
+ENV/
+conda-env/
+
+# =========================
+# Isaac Sim / Isaac Lab
+# =========================
+_isaac_sim/
+kit/logs/
+*.usd.bak
+*.usda.bak
+*.usdc.bak
+
+# =========================
+# Machine Learning
+# =========================
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+*.engine
+*.tensorrt
+*.h5
+
+# =========================
+# Training Outputs
+# =========================
+runs/
+wandb/
+tensorboard/
+checkpoints/
+outputs/
+lightning_logs/
+events.out.tfevents.*
+
+# =========================
+# Datasets
+# =========================
+datasets/
+*.bag
+*.db3
+*.mcap
+
+# =========================
+# Docker
+# =========================
+*.log
+*.pid
+
+# =========================
+# IDE
+# =========================
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# =========================
+# System
+# =========================
+.DS_Store
+Thumbs.db
+*~
+
+# =========================
+# Large AI Models
+# =========================
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+*.engine
+*.bin
+*.h5
+*.hdf5
+
+# =========================
+# Large Datasets
+# =========================
+datasets/
+checkpoints/
+weights/
+wandb/
+runs/
+outputs/
+
+*.bag
+*.db3
+*.mcap
+*.parquet
+*.arrow
+*.tar
+*.tar.gz
+*.zip
+*.7z
+
+# =========================
+# ROS 2
+# =========================
+build/
+install/
+log/
+
+# =========================
+# Isaac Sim Cache
+# =========================
+.cache/
+cache/
+kit/logs/
+
+# =========================
+# Video / Recordings
+# =========================
+*.mp4
+*.avi
+*.mov
+*.mkv
+
+# GR00T demonstration media
+/src/Isaac-GR00T/examples/RoboLab/media/robolab/videos/
+/src/Isaac-GR00T/media/*.gif
+
+# LeRobot test media
+/src/lerobot/tests/artifacts/cameras/
+/src/lerobot/tests/artifacts/encoded_videos/
+
+# Large datasets and model checkpoints
+/datasets/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+*.engine
+
+# ROS 2
+build/
+install/
+log/
