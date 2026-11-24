@@ -1,0 +1,2 @@
+pyrealsense2==2.59.1.11053
+rerun-sdk==0.29.2
