@@ -23,33 +23,72 @@ figure{margin:0;background:#1b242c;border:1px solid #354753;border-radius:10px;o
 figcaption{padding:10px 14px;font-weight:650}
 img{width:100%;aspect-ratio:4/3;object-fit:contain;background:#0a0f13;display:block;color:#a8bbc7}
 .controls{margin:20px 0} button{background:#273742;color:inherit;border:1px solid #496574;border-radius:7px;padding:10px 13px;font-size:1rem;cursor:pointer}
+button.stop{background:#863940;border-color:#ad555f}
 button.primary{background:#126b68;border-color:#46a8a2} button:disabled{opacity:.42;cursor:default}
 button:focus-visible{outline:2px solid #9df1e8;outline-offset:3px}
 kbd{margin-left:8px;font:12px monospace;color:#b9d6df}
 #message{min-height:1.5em;color:#ebd39a} #counts{color:#b3c8d1}
-@media(max-width:680px){.feeds{grid-template-columns:1fr}}
+.shortcut-fields{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}
+.shortcut-fields input{width:4em;margin-left:8px;text-transform:uppercase;font:inherit}
+summary{cursor:pointer}
+@media(max-width:680px){.feeds{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
 <header><h1>SO-101 右臂示範</h1><span id="state">連線中</span></header>
-<section class="feeds" aria-label="即時相機影像">
-<figure><figcaption>右腕相機</figcaption><img id="wrist" alt="等待右腕影像"></figure>
-<figure><figcaption>桌面相機</figcaption><img id="table" alt="等待桌面影像"></figure>
-</section>
 <nav class="controls" aria-label="錄製控制">
-<button id="toggle" class="primary" disabled><span>開始錄製</span><kbd>Space</kbd></button>
+<button id="start" class="primary" disabled>開始錄製</button>
+<button id="stop" class="stop" disabled>停止錄製</button>
 <button id="save" disabled>保留<kbd>Y</kbd></button><button id="discard" disabled>丟棄<kbd>N</kbd></button>
 <button id="reset" disabled>重置場景<kbd>R</kbd></button>
 <button id="random_reset" disabled>隨機重置<kbd>T</kbd></button>
 <button id="quit" disabled>結束<kbd>Q</kbd></button>
 </nav>
 <p id="counts"></p><p id="message" role="status" aria-live="polite"></p>
+<section class="feeds" aria-label="即時相機影像">
+<figure><figcaption>右腕相機</figcaption><img id="wrist" alt="等待右腕影像"></figure>
+<figure><figcaption>桌面相機</figcaption><img id="table" alt="等待桌面影像"></figure>
+</section>
+<details class="controls">
+<summary>設定開始與停止快捷鍵（預設 Space）</summary>
+<div class="shortcut-fields">
+<label>開始錄製<input id="start-key" maxlength="1" autocomplete="off"></label>
+<label>停止錄製<input id="stop-key" maxlength="1" autocomplete="off"></label>
+</div>
+<p id="shortcut-note" role="status">填英文字母或數字。留空時使用 Space。</p>
+</details>
 <script>
 const labels={idle:"待命",recording:"錄製中",review:"等待確認",saving:"儲存中",resetting:"重置中",error:"錯誤",closed:"已結束"};
-const buttons=["toggle","save","discard","reset","random_reset","quit"];
-const keys={" ":"toggle",y:"save",n:"discard",r:"reset",t:"random_reset",q:"quit"};
+const buttons=["start","stop","save","discard","reset","random_reset","quit"];
+const keys={y:"save",n:"discard",r:"reset",t:"random_reset",q:"quit"};
 const last={};
 let sending=false;
+const shortcutStorage="vla.sim.recording-shortcuts";
+const shortcutFields=["start-key","stop-key"].map(id=>document.getElementById(id));
+const shortcutNote=document.getElementById("shortcut-note");
+const validShortcuts=values=>Array.isArray(values)&&values.length===2&&
+  values.every(key=>typeof key==="string"&&/^[a-z0-9]?$/.test(key)&&!Object.hasOwn(keys,key))&&
+  (!values[0]||values[0]!==values[1]);
+let shortcuts=["",""];
+try{
+  const saved=JSON.parse(localStorage.getItem(shortcutStorage));
+  if(validShortcuts(saved))shortcuts=saved;
+}catch{}
+shortcutFields.forEach((field,index)=>{
+  field.value=shortcuts[index];
+  field.addEventListener("change",()=>{
+    const next=shortcutFields.map(input=>input.value.toLowerCase());
+    if(!validShortcuts(next)){
+      shortcutNote.textContent="請用不同的英文字母或數字，避免使用 Y、N、R、T、Q。";
+      shortcutFields.forEach((input,i)=>input.value=shortcuts[i]);
+      return;
+    }
+    shortcuts=next;
+    shortcutNote.textContent="已套用快捷鍵。留空的動作使用 Space。";
+    try{localStorage.setItem(shortcutStorage,JSON.stringify(shortcuts));}
+    catch{shortcutNote.textContent="已套用至目前頁面。";}
+  });
+});
 function lock(){buttons.forEach(id=>document.getElementById(id).disabled=true);}
 async function action(id){
   const button=document.getElementById(id);
@@ -63,8 +102,12 @@ async function action(id){
 }
 buttons.forEach(id=>document.getElementById(id).onclick=()=>action(id));
 document.addEventListener("keydown",e=>{
-  if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
-  const actionId=keys[e.key.toLowerCase()];
+  if(e.defaultPrevented||e.repeat||e.isComposing||e.ctrlKey||e.metaKey||e.altKey||
+      e.target.closest("input, textarea, select, [contenteditable]"))return;
+  const key=e.key.toLowerCase();
+  if(key===" "&&e.target.closest("button, summary"))return;
+  const index=document.getElementById("state").dataset.mode==="recording"?1:0;
+  const actionId=key===(shortcuts[index]||" ")?buttons[index]:keys[key];
   if(actionId){e.preventDefault();action(actionId);}
 });
 async function refresh(){
@@ -73,10 +116,13 @@ async function refresh(){
     const s=await response.json();
     document.getElementById("state").textContent=labels[s.mode]||s.mode;
     document.getElementById("state").dataset.mode=s.mode;
-    document.querySelector("#toggle span").textContent=s.mode==="recording"?"停止錄製":"開始錄製";
     document.getElementById("message").textContent=s.message;
     document.getElementById("counts").textContent=`本段 ${s.frames} 幀 · 已保留 ${s.saved} 段`;
-    buttons.forEach(id=>document.getElementById(id).disabled=sending||!s.allowed.includes(id));
+    buttons.forEach(id=>{
+      const mode={start:"idle",stop:"recording"}[id];
+      const allowed=mode?s.mode===mode&&s.allowed.includes(id):s.allowed.includes(id);
+      document.getElementById(id).disabled=sending||!allowed;
+    });
     for(const [key,version] of Object.entries(s.previews)){
       if(last[key]!==version){last[key]=version;document.getElementById(key).src=`/preview/${key}?v=${version}`;}
     }
@@ -90,8 +136,8 @@ refresh();
 </body></html>"""
 
 ALLOWED = {
-    "idle": ("toggle", "reset", "random_reset", "quit"),
-    "recording": ("toggle",),
+    "idle": ("toggle", "start", "reset", "random_reset", "quit"),
+    "recording": ("toggle", "stop"),
     "review": ("save", "discard"),
     "saving": (),
     "resetting": (),
@@ -125,10 +171,12 @@ class EpisodeControls:
 
     def request(self, action):
         with self._lock:
+            if action == "toggle":
+                action = {"idle": "start", "recording": "stop"}.get(self.mode)
             if self._pending or action not in ALLOWED.get(self.mode, ()):
                 return False
             self._pending = True
-            self.commands.put(action)
+            self.commands.put("toggle" if action in ("start", "stop") else action)
             return True
 
     def preview(self, name, timestamp, jpeg):

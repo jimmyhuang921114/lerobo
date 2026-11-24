@@ -4,6 +4,16 @@
 <title>LeRobot｜雙相機錄製</title>
 <style>
 :root{color-scheme:dark;font-family:Inter,"Noto Sans TC",system-ui,sans-serif;background:#0b1018;color:#e9edf5}*{box-sizing:border-box}body{margin:0}button,input,textarea{font:inherit}header{padding:22px 32px;border-bottom:1px solid #263244;display:flex;justify-content:space-between;align-items:center}.brand{font-size:22px;font-weight:750;letter-spacing:-.5px}.brand span{color:#6be1d0;font-weight:450;margin-left:16px;font-size:16px}.tag{border:1px solid #32445b;border-radius:30px;padding:7px 12px;color:#b7c8de;font-size:14px}main{max-width:1600px;margin:auto;padding:26px 32px;display:grid;grid-template-columns:360px minmax(0,1fr);gap:24px}.panel{background:#141d2a;border:1px solid #28354a;border-radius:16px;padding:24px}h1{font-size:24px;margin:0 0 8px}h2{font-size:18px;margin:0}p{color:#a9b9cf;line-height:1.6;margin:8px 0 20px}label{display:block;font-size:14px;color:#c1cee0;margin:18px 0 8px}input,textarea{width:100%;background:#0c1421;color:#f1f5fb;border:1px solid #3b4b65;border-radius:8px;padding:11px 12px;min-height:44px}input:focus,textarea:focus{outline:2px solid #5fd8c6;outline-offset:1px}textarea{resize:vertical;min-height:85px}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.hint{font-size:14px;line-height:1.6;color:#94a9c3;margin:10px 0}.warning{color:#efd7a5;background:#332b20;border:1px solid #655132;border-radius:8px;padding:12px;font-size:14px;line-height:1.6;margin:20px 0}button{cursor:pointer;border:1px solid #40536e;border-radius:9px;padding:12px 16px;min-height:44px;background:#213049;color:#edf4ff;font-weight:650}button:hover{filter:brightness(1.15)}button:disabled{opacity:.4;cursor:not-allowed;filter:none}.primary{background:#73ead3;color:#07372d;border-color:#73ead3;width:100%}.stop{width:100%;background:#863940;border-color:#ad555f;margin-top:10px}.abort{background:transparent;color:#d6a7ad;border-color:#65434f;width:100%;margin-top:10px;font-size:14px}.topline{display:flex;justify-content:space-between;gap:15px;align-items:center}.status{padding:6px 11px;border-radius:25px;background:#263b47;color:#83e4d4;font-size:14px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:20px}.stat{background:#101825;border:1px solid #253449;border-radius:10px;padding:15px}.stat small{color:#95abc4;font-size:14px}.stat strong{display:block;font-size:26px;margin-top:6px;font-variant-numeric:tabular-nums}.viewer{height:500px;position:relative;border:1px solid #2e3f56;background:#080e16;border-radius:12px;overflow:hidden;margin-top:20px}.empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px}.empty b{font-size:20px}.empty p{max-width:380px;margin:14px auto}iframe{width:100%;height:100%;border:0;display:none;background:#111}.path{overflow-wrap:anywhere;color:#8bdaca;font-family:monospace;font-size:14px}.error{display:none;color:#ffc0c7;background:#3a2028;border:1px solid #77414e;border-radius:9px;padding:13px;margin:16px 0;white-space:pre-wrap;font-size:14px}.devices{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}.devices span{font-size:14px;border:1px solid #33465b;border-radius:6px;padding:6px 9px;color:#b9ccdf}details{margin-top:20px;color:#a7bad1;font-size:14px}summary{cursor:pointer;padding:8px 0}pre{max-height:200px;overflow:auto;background:#0a121d;padding:12px;border-radius:7px;font-size:12px;white-space:pre-wrap}a{color:#8cead8}.foot{margin-top:12px;font-size:14px;color:#8fa4be}.note{padding:0 32px 24px;font-size:14px;color:#8ea3bc}@media(max-width:1000px){main{grid-template-columns:1fr;padding:18px}.viewer{height:440px}header{padding:18px}.brand span{display:block;margin:5px 0 0}.stats{gap:8px}.panel{padding:18px}}
+
+header,.topline{flex-wrap:wrap}
+main{align-items:start}
+.panel,.stat{min-width:0;overflow-wrap:anywhere}
+.stats{grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr))}
+.viewer{height:auto;min-height:280px;display:grid}
+.viewer iframe{height:clamp(280px,55vh,560px)}
+.empty{position:static;padding:16px}
+.shortcut-settings input{text-transform:uppercase}
+@media(max-width:420px){.row{grid-template-columns:minmax(0,1fr)}}
 </style>
 <header><div class="brand">LeRobot<span>SO-101 · 雙相機錄製工作台</span></div><div class="tag">本機儲存 · 不自動上傳</div></header>
 <main>
@@ -18,6 +28,14 @@
 </form>
 <button class="stop" id="stop" disabled>停止並儲存當前回合</button>
 <button class="abort" id="abort" disabled>立即中止控制（當前回合可能不保存）</button>
+<details class="shortcut-settings">
+<summary>設定開始與停止快捷鍵</summary>
+<div class="row">
+<div><label for="start-key">開始錄製</label><input id="start-key" maxlength="1" autocomplete="off" pattern="[A-Za-z0-9]" placeholder="未設定"></div>
+<div><label for="stop-key">停止並儲存</label><input id="stop-key" maxlength="1" autocomplete="off" pattern="[A-Za-z0-9]" placeholder="未設定"></div>
+</div>
+<p class="hint" id="shortcut-note" role="status">可填單一英文字母或數字，留空即停用。</p>
+</details>
 <p class="hint">軟體停止不能取代硬體斷電。結束時請支撐可能失去扭力的手臂。</p>
 <div id="error" class="error" role="alert"></div>
 </section>
@@ -42,8 +60,46 @@ const elapsed=s.active&&s.phase_started?Math.max(0,Math.floor(Date.now()/1000-s.
 if(s.preview_ready){const url=`http://localhost:${s.preview_port}/?url=${encodeURIComponent(`rerun+http://localhost:${s.grpc_port}/proxy`)}`;const session=s.mode+':'+s.started;if(lastSession!==session){$('viewer').src=url;lastSession=session}$('viewer').style.display='block';$('empty').style.display='none';$('full').hidden=false;$('full').href=url;$('previewStatus').textContent=rec?'畫面來自目前錄製程序':'雙相機即時預覽'}else{$('viewer').style.display='none';$('empty').style.display='flex';$('full').hidden=true;$('previewStatus').textContent=s.active?'正在準備影像…':'相機已釋放';$('waiting').textContent=s.active?'正在初始化，請稍候。':'';lastSession=''}
 if(s.error)error(s.error);
 }
-async function refresh(){try{const r=await fetch('/api/status');if(!r.ok)throw Error('面板服務無法連線');render(await r.json())}catch(e){$('phase').textContent='面板連線中斷';$('start').disabled=true;error('面板連線中斷。若手臂仍在運作，請在控制終端機按 Ctrl+C。')}}
+async function refresh(){try{const r=await fetch('/api/status');if(!r.ok)throw Error('面板服務無法連線');render(await r.json())}catch(e){$('phase').textContent='面板連線中斷';['start','stop','abort','preview'].forEach(id=>$(id).disabled=true);error('面板連線中斷。若手臂仍在運作，請在控制終端機按 Ctrl+C。')}}
 async function action(path,data={}){busy=true;error('');render(state);try{const r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json','X-Session-Token':token},body:JSON.stringify(data)});const s=await r.json();if(!r.ok)throw Error(s.error);render(s);if(path==='stop'&&s.mode==='record')$('phase').textContent='停止請求已送出，等待儲存'}catch(e){error(e.message)}finally{busy=false;await refresh()}}
-$('form').addEventListener('submit',e=>{e.preventDefault();action('start',{name:$('name').value,task:$('task').value,episodes:Number($('episodes').value),episode_seconds:Number($('duration').value),reset_seconds:Number($('reset').value)})});$('preview').onclick=()=>action('preview');$('stop').onclick=()=>action('stop');$('abort').onclick=()=>action('abort');refresh();setInterval(refresh,1000);
+$('form').addEventListener('submit',e=>{e.preventDefault();if($('start').disabled)return;action('start',{name:$('name').value,task:$('task').value,episodes:Number($('episodes').value),episode_seconds:Number($('duration').value),reset_seconds:Number($('reset').value)})});$('preview').onclick=()=>action('preview');$('stop').onclick=()=>action('stop');$('abort').onclick=()=>action('abort');refresh();setInterval(refresh,1000);
+
+const shortcutStorage = 'vla.real.recording-shortcuts';
+const shortcutFields = [$('start-key'), $('stop-key')];
+let shortcuts = ['', ''];
+try {
+  const saved = JSON.parse(localStorage.getItem(shortcutStorage));
+  if (Array.isArray(saved) && saved.length === 2 &&
+      saved.every(key => typeof key === 'string' && /^[a-z0-9]?$/i.test(key))) {
+    shortcuts = saved;
+  }
+} catch {}
+shortcutFields.forEach((field, index) => {
+  field.value = shortcuts[index];
+  field.addEventListener('change', () => {
+    const next = shortcutFields.map(input => input.value.toLowerCase());
+    if (next.some(key => !/^[a-z0-9]?$/.test(key)) || (next[0] && next[0] === next[1])) {
+      $('shortcut-note').textContent = '請使用不同的英文字母或數字，或留空停用。';
+      shortcutFields.forEach((input, i) => input.value = shortcuts[i]);
+      return;
+    }
+    shortcuts = next;
+    $('shortcut-note').textContent = '已套用快捷鍵。';
+    try { localStorage.setItem(shortcutStorage, JSON.stringify(shortcuts)); }
+    catch { $('shortcut-note').textContent = '已套用至目前頁面。'; }
+  });
+});
+document.addEventListener('keydown', event => {
+  if (event.defaultPrevented || event.repeat || event.isComposing ||
+      event.ctrlKey || event.metaKey || event.altKey ||
+      event.target.closest('input, textarea, select, [contenteditable]')) return;
+  const key = event.key.toLowerCase();
+  const button = key === shortcuts[0] ? $('start') :
+    key === shortcuts[1] && state.mode === 'record' ? $('stop') : null;
+  if (button && !button.disabled) {
+    event.preventDefault();
+    button.click();
+  }
+});
 </script>
 </html>

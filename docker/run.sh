@@ -7,7 +7,9 @@ workspace_dir=$(cd -- "$script_dir/.." && pwd -P)
 
 # Docker 參數
 docker_args=(
-    --rm -it
+    --rm -i
+    --gpus all
+    --env NVIDIA_DRIVER_CAPABILITIES=all
 
     # 完整硬體存取權限
     --privileged
@@ -29,6 +31,10 @@ docker_args=(
     --workdir /workspace
 )
 
+if [[ -t 0 && -t 1 ]]; then
+    docker_args+=(--tty)
+fi
+
 # 保留主機 dialout 群組的 GID，讓容器的一般使用者可讀取串列埠。
 if dialout_entry=$(getent group dialout); then
     IFS=: read -r _ _ dialout_gid _ <<< "$dialout_entry"
@@ -41,6 +47,8 @@ if [[ -d /run/udev ]]; then
         -v /run/udev:/run/udev:ro
     )
 fi
+
+docker_args+=(--env PYTHONPATH=/workspace/src/lerobot/src)
 
 # 啟動 Docker
 exec docker run \
