@@ -1,0 +1,128 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>示範後製工作台 · 介面預覽</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eff2ef;color:#203831;font:16px/1.55 system-ui,sans-serif}main{max-width:1040px;margin:auto;padding:36px 20px}header,section{margin-bottom:18px}h1{margin:0;font-size:32px}h2{font-size:18px;margin:0 0 12px}p{margin:6px 0;color:#51655b}section{background:white;border:1px solid #d4dfd8;padding:20px;border-radius:14px}.views,.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.cards{grid-template-columns:repeat(3,1fr)}figure{margin:0;background:#e4ede9;border-radius:8px;padding:10px}canvas{width:100%;display:block}figcaption,small{font-size:13px}.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}input[type=range]{width:100%;accent-color:#12644c}button,input{font:inherit}button{background:#185e4b;color:white;border:0;border-radius:6px;padding:7px 12px;cursor:pointer}button:disabled{opacity:.4;cursor:default}table{width:100%;border-collapse:collapse}td,th{text-align:left;border-bottom:1px solid #dde4df;padding:8px}td input[type=text]{width:100%;min-width:5em;padding:4px}.cards div{border-left:3px solid #399678;padding-left:12px}.cards strong{display:block;font-size:22px}.scroll{overflow:auto}@media(max-width:600px){main{padding:16px 8px}.cards{grid-template-columns:1fr}section{padding:12px}}
+body{background:#080a0c;color:#e7eeed;color-scheme:dark}section{background:#111518;border-color:#343e42}p,small{color:#b5c2c1}figure{background:#222c30}td,th{border-color:#353f42}button{background:#266d59;color:white}input,textarea,select{background:#191f23;color:#edf5f2;border:1px solid #536166;border-radius:5px;padding:5px}input[type=range]{padding:0}textarea{width:100%;min-height:3em}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #82e4bc}
+</style><main><header><h1>示範後製工作台</h1><p>可先試用藥膏取放範例，或載入自己的 episode。</p></header>
+<section><h2>載入錄影</h2><p>選取包含 meta、data、videos 的資料集根目錄。影片留在瀏覽器，回合索引由本機服務讀取。</p><label>選擇資料集資料夾 <input type="file" id="folder" webkitdirectory multiple></label> <label>回合 <select id="episodes" disabled></select></label><details><summary>載入已儲存的標註</summary><label>標註 JSON <input type="file" id="annotation" accept=".json"></label></details><div id="files"></div><p id="notice" role="status"></p></section>
+<section><h2>雙視角檢視</h2><div class="views"><figure><figcaption>桌面視角 · 示意</figcaption><canvas width="400" height="180"></canvas></figure><figure><figcaption>腕部視角 · 示意</figcaption><canvas width="400" height="180"></canvas></figure></div>
+<input id="timeline" aria-label="目前影格" type="range" min="0" max="179" value="30"><div class="bar"><button id="play">播放</button><button id="prev">上一幀</button><button id="next">下一幀</button><output id="pos"></output><button id="cut">標記本段結束</button></div></section>
+<section><h2>分段設定</h2>
+<label>要存幾段 <input id="target" type="number" min="1" value="3"></label>
+<button id="apply">套用段數</button>
+<label>標記段尾快捷鍵 <input id="hotkey" maxlength="1" size="2" value="M" aria-label="單一英文字母或數字"></label>
+<p>每列填入一段的提示詞。停在該段最後一幀並標記段尾；最後一段自動延伸至回合結尾。</p>
+<div class="scroll"><table><thead><tr><th>段次</th><th>影格（含首尾）</th><th>提示詞</th></tr></thead><tbody></tbody></table></div>
+<div class="bar"><button id="undo">撤回上一個切點</button><button id="download">下載分段標註 JSON</button><output id="progress"></output></div></section></main>
+<script>
+const el=id=>document.getElementById(id), slider=el('timeline');
+const segments=[{start:0,label:'接近藥膏',keep:true},{start:null,label:'抬起並搬運',keep:true},{start:null,label:'放入托盤',keep:true}];
+let doc=null, length=180, fps=30;
+const media=[];
+function draw(){
+ const i=Number(slider.value);el('pos').textContent='第 '+i+' 幀 · '+(i/fps).toFixed(2)+' 秒';el('cut').disabled=!canCut(i);el('prev').disabled=i===0;el('next').disabled=i===length-1;
+ media.forEach(({v,offset})=>{if(v.readyState>=1)v.currentTime=offset+(i+0.25)/fps});
+ document.querySelectorAll('canvas').forEach((c,k)=>{const g=c.getContext('2d'),t=Math.min(1,Math.max(0,(i-50)/65)),x=110+175*t,y=117-35*Math.sin(Math.PI*t),back=Math.max(0,(i-150)/29);g.clearRect(0,0,400,180);g.save();if(k){g.translate(200,83);g.scale(1.7,1.7);g.translate(-x,-(y-20))}
+ g.fillStyle='#93aaa3';g.fillRect(250,126,88,12);g.fillStyle='#c57549';g.fillRect(x-12-back*175,y-3,32,11);
+ const gx=x-60*Math.max(0,1-i/50),gy=y-8-40*Math.max(0,1-i/50)-35*Math.min(1,Math.max(0,(i-125)/25));g.strokeStyle='#28594b';g.lineWidth=6;g.beginPath();g.moveTo(gx,10);g.lineTo(gx,gy-15);g.lineTo(gx-14,gy-8);g.lineTo(gx-14,gy+5);g.moveTo(gx,gy-15);g.lineTo(gx+22,gy-8);g.lineTo(gx+22,gy+5);g.stroke();g.restore()});
+}
+function pending(){return segments.findIndex(s=>s.start===null)}
+function canCut(frame){
+ const next=pending();
+ return next>0 && frame>=segments[next-1].start && length-frame-1>=segments.length-next;
+}
+function progress(){
+ const next=pending();
+ const complete=next<0 && segments.every(s=>(s.prompt??s.label).trim());
+ el('progress').textContent=next<0?'段界已完成':'下一個切點：第 '+next+' 段的最後一幀';
+ el('download').disabled=!doc||!complete;
+ el('undo').disabled=(next<0?segments.length:next)<=1;
+}
+function rows(){
+ const body=document.querySelector('tbody');body.replaceChildren();
+ segments.forEach((s,i)=>{
+   const row=body.insertRow();row.insertCell().textContent=i+1;
+   const end=i===segments.length-1?length:segments[i+1].start;
+   row.insertCell().textContent=s.start===null?'待標記':s.start+'–'+(end===null?'…':end-1);
+   const prompt=document.createElement('textarea');prompt.value=s.prompt??s.label;
+   prompt.setAttribute('aria-label','第 '+(i+1)+' 段提示詞');
+   prompt.oninput=()=>{s.prompt=prompt.value;progress()};row.insertCell().append(prompt);
+ });
+ el('target').value=segments.length;el('target').max=length;progress();draw()
+}
+el('apply').onclick=()=>{
+ const count=Number(el('target').value);
+ if(!Number.isInteger(count)||count<1||count>length){el('progress').textContent='段數須介於 1 和 '+length;return}
+ if(count<segments.length && !confirm('縮短段數會移除後方列與切點，確定套用？'))return;
+ segments.splice(count);
+ while(segments.length<count)segments.push({start:null,label:'',prompt:'',keep:true});
+ rows();
+};
+el('undo').onclick=()=>{const next=pending();const i=(next<0?segments.length:next)-1;if(i>0){segments[i].start=null;rows()}};
+let hotkey='m';
+try{hotkey=localStorage.getItem('lerobo.segment.hotkey')||'m'}catch{}
+el('hotkey').value=hotkey.toUpperCase();
+el('hotkey').onchange=()=>{
+ const key=el('hotkey').value.trim().toLowerCase();
+ if(/^[a-z0-9]$/.test(key)){hotkey=key;try{localStorage.setItem('lerobo.segment.hotkey',key)}catch{}}
+ else el('progress').textContent='快捷鍵請使用一個英文字母或數字';
+ el('hotkey').value=hotkey.toUpperCase();
+};
+document.addEventListener('keydown',e=>{
+ if(e.repeat||e.isComposing||e.ctrlKey||e.altKey||e.metaKey||e.key.toLowerCase()!==hotkey)return;
+ if(e.target.closest('textarea,select,input:not([type=range]),[contenteditable=true]'))return;
+ if(!el('cut').disabled){e.preventDefault();el('cut').click()}
+});
+let timer=null;
+function pause(){clearInterval(timer);timer=null;el('play').textContent='播放'}
+el('play').onclick=()=>{if(timer){pause();return}if(+slider.value===length-1)slider.value=0;
+const start=+slider.value, time=performance.now();el('play').textContent='暫停';
+timer=setInterval(()=>{slider.value=Math.min(length-1,start+Math.floor((performance.now()-time)*fps/1000));draw();if(+slider.value===length-1)pause()},1000/fps)};
+slider.oninput=()=>{pause();draw()};el('prev').onclick=()=>{slider.stepDown();draw()};el('next').onclick=()=>{slider.stepUp();draw()};el('cut').onclick=()=>{const frame=Number(slider.value);if(canCut(frame)){pause();segments[pending()].start=frame+1;rows()}};rows();
+
+let files=new Map(), manifest=[];
+function loadDoc(data){
+ pause();let end=0;
+ if(!data.segments?.length||!Number.isFinite(data.fps)||data.fps<=0||!Number.isInteger(data.episode_index)||typeof data.dataset!=='string')throw Error('標註資料格式錯誤');
+ const parsed=data.segments.map(s=>{if(s.start_frame!==end||!Number.isInteger(s.end_frame_exclusive)||s.end_frame_exclusive<=end||typeof s.keep!=='boolean'||typeof s.label!=='string')throw Error('標註區間不完整');end=s.end_frame_exclusive;return {start:s.start_frame,label:s.label,prompt:s.prompt??s.label,keep:s.keep}});
+ if(!data.videos?.length)throw Error('此 JSON 缺少共用影片的起始時間，請用新版 review.py 重新匯出。');
+ media.forEach(m=>URL.revokeObjectURL(m.v.src));media.length=0;
+ doc=data;length=end;fps=data.fps;segments.splice(0,segments.length,...(data.draftRows??parsed));slider.max=length-1;slider.value=0;
+ const views=document.querySelector('.views');views.replaceChildren();el('files').replaceChildren();
+ data.videos.forEach(spec=>{const fig=document.createElement('figure'),cap=document.createElement('figcaption'),v=document.createElement('video');
+ cap.textContent=spec.camera;v.style.width='100%';v.preload='auto';fig.append(cap,v);views.append(fig);
+ const label=document.createElement('label'),input=document.createElement('input');label.style.display='block';label.textContent=spec.path+' ';input.type='file';input.accept='video/*,.mp4';label.append(input);if(files.has(spec.path)){v.src=URL.createObjectURL(files.get(spec.path))}else{el('files').append(label)}
+ input.onchange=()=>{if(!input.files.length)return;if(v.src)URL.revokeObjectURL(v.src);v.src=URL.createObjectURL(input.files[0]);};
+ v.onloadedmetadata=draw;v.onerror=()=>{el('notice').textContent='影片無法解碼，請確認選取正確 MP4 並使用支援該編碼的瀏覽器。'};media.push({v,offset:spec.from_timestamp})});
+ el('notice').textContent='episode '+doc.episode_index+' · '+length+' 幀 · '+fps+' FPS';el('download').disabled=false;rows()
+ }
+el('annotation').onchange=async e=>{try{loadDoc(JSON.parse(await e.target.files[0].text()))}catch(err){el('notice').textContent=err.message}};
+const drafts=new Map();
+function snapshot(){return {...doc,draftRows:segments.map(s=>({...s}))}}
+el('episodes').onchange=()=>{if(doc)drafts.set(doc.episode_index,snapshot());const i=Number(el('episodes').value);loadDoc(drafts.get(i)??manifest.find(d=>d.episode_index===i))};
+el('folder').onchange=async e=>{
+ try{
+ const list=Array.from(e.target.files);if(!list.length)return;
+ const map=new Map(list.map(f=>[f.webkitRelativePath.split('/').slice(1).join('/'),f]));
+ const infoFile=map.get('meta/info.json');if(!infoFile)throw Error('請選到含有 meta/info.json 的資料集層級。');
+ const info=JSON.parse(await infoFile.text()),name=list[0].webkitRelativePath.split('/')[0];
+ if(info.codebase_version!=='v3.0')throw Error('目前支援 LeRobot v3.0 資料集');
+ const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await infoFile.arrayBuffer())),v=>v.toString(16).padStart(2,'0')).join('');
+ const docs=[];
+ for(const [path,file] of map){if(!path.startsWith('meta/episodes/')||!path.endsWith('.parquet'))continue;
+ const res=await fetch('/episodes',{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:file});if(!res.ok)throw Error('無法讀取回合索引，請從本機工作台網址開啟。');
+ for(const r of await res.json()){const videos=Object.keys(info.features).filter(k=>info.features[k].dtype==='video').map(camera=>{
+ const prefix='videos/'+camera+'/';const path=info.video_path.replace('{video_key}',camera).replace(/\{(chunk_index|file_index)(?::0?(\d+)d)?\}/g,(_,key,width)=>String(r[prefix+key]).padStart(Number(width)||0,'0'));
+ if(!map.has(path))throw Error('找不到影片 '+path);return {camera,path,from_timestamp:r[prefix+'from_timestamp']}});
+ docs.push({dataset:name,dataset_info_sha256:digest,episode_index:r.episode_index,fps:info.fps,videos,segments:[{start_frame:0,end_frame_exclusive:r.length,label:'完整示範',keep:true}]})}}
+ if(!docs.length)throw Error('資料夾中沒有已儲存的回合。');
+ files=map;manifest=docs.sort((a,b)=>a.episode_index-b.episode_index);drafts.clear();
+ const select=el('episodes');select.replaceChildren(...manifest.map(d=>new Option('Episode '+d.episode_index,d.episode_index)));select.disabled=false;loadDoc(manifest[0])
+ }catch(err){el('notice').textContent=err.message}
+};
+el('download').onclick=()=>{
+ if(!doc||pending()>=0||segments.some(s=>!(s.prompt??s.label).trim()))return;
+ const segmentsOut=segments.map((s,i)=>({start_frame:s.start,end_frame_exclusive:segments[i+1]?.start??length,label:(s.prompt??s.label).trim(),keep:s.keep,prompt:(s.prompt??s.label).trim()}));
+ const {draftRows,...base}=doc;
+ const url=URL.createObjectURL(new Blob([JSON.stringify({...base,segments:segmentsOut},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='episode-'+doc.episode_index+'-reviewed.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
+};
+</script></html>

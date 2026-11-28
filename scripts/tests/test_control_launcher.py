@@ -10,7 +10,7 @@ import tempfile
 import time
 import unittest
 
-SCRIPTS = Path(__file__).resolve().parent
+SCRIPTS = Path(__file__).resolve().parents[1]
 
 
 class LauncherTests(unittest.TestCase):
@@ -45,15 +45,26 @@ class LauncherTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertFalse(marker.exists())
 
-    def test_menu_exit(self):
-        result = subprocess.run(["bash", str(SCRIPTS / "control.sh")], input="0\n", text=True,
-                                capture_output=True, timeout=5)
-        self.assertEqual(result.returncode, 0)
+    def test_separate_control_targets(self):
+        virtual = self.launch("virtual", "--dry-run")
+        self.assertEqual(virtual.returncode, 0, virtual.stderr)
+        self.assertIn("start_vla.sh", virtual.stdout)
+        self.assertIn("--target sim", virtual.stdout)
+        self.assertNotIn("run_real_pair", virtual.stdout)
+        real = self.launch("real", "--dry-run")
+        self.assertIn("run_real_pair", real.stdout)
+        self.assertNotIn("start_vla", real.stdout)
+
+    def test_single_arm_calibration(self):
+        for role in ("leader", "follower"):
+            result = self.launch(f"calibrate-{role}", "--dry-run")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn(f"camera_entry.sh calibrate {role}", result.stdout)
 
 
 class SupervisorTests(unittest.TestCase):
     def run_supervisor(self, commands):
-        code = "import json, sys; from run_real_pair import supervise; sys.exit(supervise(json.loads(sys.argv[1])))"
+        code = "import json, sys; from physical.run_real_pair import supervise; sys.exit(supervise(json.loads(sys.argv[1])))"
         return subprocess.Popen([sys.executable, "-c", code, json.dumps(commands)], cwd=SCRIPTS,
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
 

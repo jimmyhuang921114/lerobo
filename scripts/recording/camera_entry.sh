@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-workspace=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
+workspace=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd -P)
 if [[ ! -f /.dockerenv || "$workspace" != /workspace ]]; then
     container=${LEROBOT_CONTAINER:-}
     if [[ -z "$container" ]]; then
@@ -22,41 +22,47 @@ if [[ ! -f /.dockerenv || "$workspace" != /workspace ]]; then
         args=(-i)
         if [[ -t 0 && -t 1 ]]; then args+=(-t); fi
         exec docker exec "${args[@]}" --user root "$container" \
-            bash /workspace/scripts/camera_entry.sh "$@"
+            bash /workspace/scripts/recording/camera_entry.sh "$@"
     fi
     # Use the original launcher unchanged; sudo is confined to this command.
-    exec "$workspace/docker/run.sh" sudo -E bash /workspace/scripts/camera_entry.sh "$@"
+    exec "$workspace/docker/run.sh" sudo -E bash /workspace/scripts/recording/camera_entry.sh "$@"
 fi
 config="$workspace/configs/recording.env"
 [[ -f "$config" ]] || config="$workspace/configs/recording.env.example"
 set -a
 source "$config"
 set +a
-export PYTHONPATH="$workspace/.runtime/dual-camera:$workspace/.runtime/dual-camera/rerun_sdk${PYTHONPATH:+:$PYTHONPATH}"
-export PATH="$workspace/.runtime/dual-camera/bin:$PATH"
+# Use the complete LeRobot installation from the recording container.
+export PYTHONPATH="$workspace/.runtime/dual-camera:$workspace/.runtime/dual-camera/rerun_sdk"
+export PATH="$workspace/.runtime/dual-camera/bin:/opt/lerobot-venv/bin:$PATH"
+if [[ ${1:-} == calibrate ]]; then
+    shift
+    exec python "$workspace/scripts/physical/calibrate_arms.py" "$@"
+fi
 if [[ ${1:-} == setup ]]; then
     exec python -m pip install --no-deps --upgrade \
         --target "$workspace/.runtime/dual-camera" -r "$workspace/configs/camera-requirements.txt"
 fi
 if [[ ${1:-} == dashboard ]]; then
     shift
-    exec python "$workspace/scripts/recording_dashboard.py" "$@"
+    exec python "$workspace/scripts/recording/recording_dashboard.py" "$@"
 fi
 if [[ ${1:-} == check ]]; then
-    exec python "$workspace/scripts/dual_camera.py" check
+    exec python "$workspace/scripts/recording/dual_camera.py" check
 fi
 if [[ ${1:-} == record || ${1:-} == preview ]]; then
-    exec python "$workspace/scripts/dual_camera.py" "$@"
+    exec python "$workspace/scripts/recording/dual_camera.py" "$@"
 fi
 if [[ ${1:-} == --help || ${1:-} == -h ]]; then
     cat <<'HELP'
 Usage:
-  ./scripts/camera_entry.sh dashboard [--port 8766]
-  ./scripts/camera_entry.sh check
-  ./scripts/camera_entry.sh preview [--camera both|usb|realsense] [--seconds N]
-  ./scripts/camera_entry.sh record --task TEXT [--name NAME --episodes N]
-  ./scripts/camera_entry.sh setup
+  ./scripts/recording/camera_entry.sh dashboard [--port 8766]
+  ./scripts/recording/camera_entry.sh check
+  ./scripts/recording/camera_entry.sh preview [--camera both|table|wrist] [--seconds N]
+  ./scripts/recording/camera_entry.sh record --task TEXT [--name NAME --episodes N]
+  ./scripts/recording/camera_entry.sh calibrate [both|leader|follower] [--leader-usb-id ID] [--follower-usb-id ID]
+  ./scripts/recording/camera_entry.sh setup
 HELP
     exit 0
 fi
-exec python "$workspace/scripts/dual_camera.py" "$@"
+exec python "$workspace/scripts/recording/dual_camera.py" "$@"

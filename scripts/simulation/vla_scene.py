@@ -328,7 +328,7 @@ def main(configure_parser=None, run_collection=None, prepare_collection=None):
         cube_cfg.func(f"/World/Cube_{index}", cube_cfg, translation=(x, y, 0.7725))
     print("Four tabletop cubes spawned.", flush=True)
 
-    asset_dir = Path(__file__).resolve().parents[1] / "assets"
+    asset_dir = Path(__file__).resolve().parents[2] / "assets"
     pharmacy_dir = asset_dir / "pharmacy"
     pharmacy_positions = (
         ("medicine_bottle", 0.24, 0.060),

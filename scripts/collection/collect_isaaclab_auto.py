@@ -483,6 +483,7 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["write-dataset"]:
         write_dataset(sys.argv[2:])
     else:
-        from vla_scene import main
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        from simulation.vla_scene import main
 
         main(add_options, collect, configure_grasp_physics)

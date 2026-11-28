@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LeRobot｜相機畫面</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,"Noto Sans TC",system-ui,sans-serif;background:#0b1018;color:#e9edf5;--line:#29374b;--muted:#9eb0c8;--mint:#73ead3}*{box-sizing:border-box}body{margin:0}header{padding:16px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px}h1{font-size:20px;margin:0}a{color:var(--mint)}#phase{color:var(--mint);font-size:14px}main{padding:18px;max-width:1600px;margin:auto}.viewer{height:calc(100vh - 112px);min-height:440px;background:#080d14;border:1px solid var(--line);border-radius:12px;overflow:hidden;display:grid;place-items:center}.viewer iframe{width:100%;height:100%;border:0}.message{color:var(--muted);padding:24px;text-align:center;line-height:1.7}
+</style>
+<header><h1>SO-101 相機畫面</h1><div><a href="/">回到控制與曲線</a>　<span id="phase">檢查中</span></div></header>
+<main><div class="viewer" id="viewer"><div class="message" id="message">相機預覽會在你啟動收集工作階段後出現。此頁只顯示相機，不放控制曲線。</div></div></main>
+<script>
+const phaseNames={idle:'待機',starting:'連接中',initializing:'初始化中',waiting:'等待回合',recording:'錄製中',saving:'儲存中',finishing:'結束中',completed:'已完成',stopped:'已停止',cancelled:'已取消',error:'錯誤',preview:'預覽中'};let current='';
+async function refresh(){try{const r=await fetch('/api/status',{cache:'no-store'}),s=await r.json();document.getElementById('phase').textContent=phaseNames[s.phase]||s.phase;const ready=s.active&&s.preview_ready;if(ready&&current!==String(s.grpc_port)){current=String(s.grpc_port);document.getElementById('viewer').innerHTML=`<iframe title="相機即時畫面" allow="autoplay; fullscreen" src="http://localhost:${s.preview_port}/?url=${encodeURIComponent(`rerun+http://localhost:${s.grpc_port}/proxy`)}"></iframe>`}else if(!ready&&current){current='';document.getElementById('viewer').innerHTML='<div class="message" id="message">相機預覽目前已關閉。從控制頁啟動收集工作階段即可開啟。</div>'}}catch{document.getElementById('phase').textContent='面板連線中斷'}}refresh();setInterval(refresh,1000);
+</script>
+</html>

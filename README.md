@@ -4,20 +4,26 @@ Isaac Lab tabletop scene with two LeRobot SO-101 arms, four movable colored cube
 
 The pharmacy objects use the supplied USD models, textures, convex collision shapes and masses. The bottles stand upright and the ointment tube rests on its side. The pharmacy materials have static friction 0.6, dynamic friction 0.5 and restitution 0. The tabletop uses the scene defaults of 0.5, 0.5 and 0 respectively.
 
+各腳本的用途與啟動方式見 [scripts 目錄說明](scripts/README.md)。
+
 ## 選擇實體或模擬遙控
 
-執行 `bash scripts/control.sh` 開啟選單，可選開啟場景、模擬遙控、實體遙控或模擬錄製。新增獨立的 `leader_publisher --target sim|real` 與實體 `follower_receiver`，不用開啟錄製介面也能遙控。完整啟動指令、校正與單位說明見 [SO-101 控制手冊](src/leader_controller/README.md)。原本的 dashboard 模擬錄製流程不變。
+執行 `bash scripts/control_real.sh` 控制實體 Follower，或執行 `bash scripts/control_sim.sh` 啟動 Isaac Sim 並遙控虛擬手臂。切換前按 Ctrl+C 釋放 Leader。
+
+單獨校正可執行 `bash scripts/calibrate_leader.sh` 或 `bash scripts/calibrate_follower.sh`，再依終端提示操作。
+
+校正與控制共用 `configs/recording.env` 的 `LEADER_USB_ID` 和 `FOLLOWER_USB_ID`。執行 `bash scripts/control.sh calibrate` 校正兩臂，`real` 啟動雙臂，`receive` 單獨開啟實體接收端，`send` 單獨開啟實體發送端。
 
 ## 自動採集右臂示範
 
 從 IsaacLab repository 根目錄執行。自動採集會另外啟動一個 headless Isaac Sim，使用模擬右臂抓取藥膏並放入托盤。達到指定成功筆數後，會寫出 LeRobot v3 資料集並轉成 GR00T 格式。
 
 ```bash
-bash workspace/VLA/scripts/run_auto_collection.sh ointment_auto \
+bash workspace/VLA/scripts/collection/run_auto_collection.sh ointment_auto \
   --episodes 3 --max-attempts 50 --seed 42
 ```
 
-- LeRobot 輸出在 `workspace/VLA/datasets/ointment_auto/`，GR00T 輸出在同層的 `ointment_auto_gr00t/`。
+- LeRobot 輸出在 `workspace/VLA/datasets/ointment_auto/`，GR00T 輸出在 `workspace/VLA/datasets/vla_exports/GR00T/ointment_auto/`。
 - 使用腕部和桌面相機，預設以 5 FPS 紀錄。可以在指令前加 `VLA_RECORD_FPS=10`。
 - `--max-attempts` 設定重試上限。若未達成功筆數，腳本會顯示暫存目錄並以失敗結束。
 - 可以加 `--so101-usd /absolute/path/to/so101_new_calib.usd` 使用本機模型。
@@ -25,13 +31,13 @@ bash workspace/VLA/scripts/run_auto_collection.sh ointment_auto \
 四類物件先導採集使用 `--layouts`。每一組將四個物件擺在同一個配置，分別以四種提示詞採集。10 組完成後會得到 40 段示範，配置記錄保存在 LeRobot 的 `meta/layouts.jsonl`。再次執行時使用新的輸出名稱。
 
 ```bash
-bash workspace/VLA/scripts/run_auto_collection.sh pharmacy_four_pilot \
+bash workspace/VLA/scripts/collection/run_auto_collection.sh pharmacy_four_pilot \
   --layouts 10 --max-attempts 160 --seed 42
 ```
 
 ## 手動操作與錄製
 
-以下主機指令都從 **IsaacLab repository 根目錄**執行。兩個終端機使用同一個 `ROS_DOMAIN_ID`。先停止其他正在讀取 Leader 串列埠的程式，確認校正檔位於 `workspace/VLA/calibration/my_so101_leader.json`。
+以下主機指令都從 **IsaacLab repository 根目錄**執行。兩個終端機使用同一個 `ROS_DOMAIN_ID`。先停止其他正在讀取 Leader 串列埠的程式，確認校正檔位於 `workspace/VLA/calibration/teleoperators/so_leader/my_so101_leader.json`。
 
 第一次使用或 Dockerfile 有更新時，先建置映像。
 
@@ -42,7 +48,7 @@ bash workspace/VLA/docker/build.sh
 ### 終端機 1 開啟模擬場景
 
 ```bash
-ROS_DOMAIN_ID=65 bash workspace/VLA/scripts/start_vla.sh
+ROS_DOMAIN_ID=65 bash workspace/VLA/scripts/simulation/start_vla.sh
 ```
 
 預設使用 Isaac Sim 5.0 資產庫中的 `Robots/RobotStudio/so101_new_calib/so101_new_calib.usd`。如果要用相容的本機模型，可加上 `--so101-usd /absolute/path/to/so101_new_calib.usd`。肩肘和腕部的阻尼倍率可分別用 `--right-arm-damping-scale` 與 `--right-wrist-gripper-damping-scale` 調整。
@@ -53,19 +59,20 @@ Isaac Sim 場景載入後，在第二個終端機啟動錄製工具。
 
 ```bash
 ROS_DOMAIN_ID=65 bash workspace/VLA/docker/run.sh bash -c '
+  source /workspace/configs/recording.env &&
   cd /workspace/src/leader_controller &&
   python3 -m leader_controller.record_isaaclab dashboard \
-    --port /dev/ttyACM0 \
-    --calibration /workspace/calibration/my_so101_leader.json \
+    --port "$LEADER_PORT" \
+    --calibration /workspace/calibration/teleoperators/so_leader/my_so101_leader.json \
     --root "/workspace/datasets/right_$(date +%Y%m%d_%H%M%S)" \
     --task "Pick up the ointment tube and place it in the stainless steel tray." \
-    --control-fps 40 \
-    --record-fps 5 \
+    --control-fps 30 \
+    --record-fps 30 \
     --ui-port 8766
 '
 ```
 
-看到終端機印出網址後，在本機瀏覽器開啟 [右臂錄製介面](http://127.0.0.1:8766/)。待命時可以用實體 Leader 操作右臂，並查看右腕和桌面影像。快捷鍵在瀏覽器頁面取得焦點時生效。
+看到終端機印出網址後，在本機瀏覽器開啟 [右臂錄製介面](http://127.0.0.1:8766/)。啟動後自動錄第一段。需要查看右腕和桌面影像時，可加上 --preview。快捷鍵在瀏覽器頁面取得焦點時生效。
 
 | 按鈕／快捷鍵 | 用途 |
 | --- | --- |
@@ -82,8 +89,8 @@ ROS_DOMAIN_ID=65 bash workspace/VLA/docker/run.sh bash -c '
 | `--calibration` | 對應這支 Leader 的校正 JSON，使用容器內的路徑。 |
 | `--root` | 新的本機資料集目錄。容器內的 `/workspace/datasets/` 對應主機的 `workspace/VLA/datasets/`。 |
 | `--task` | 存進資料集的自然語言指令。同一次執行的所有 episode 共用這句話。若示範只抓起藥膏，就填 `Pick up the ointment tube.`。若還會放入托盤，指令也要寫明。 |
-| `--control-fps`、`--record-fps` | 遙控與錄製分別設定，預設為 40 Hz 和目標 5 FPS。兩路相機沒有新影格或時間戳偏差過大時，錄製會跳過該次取樣。 |
-| `--max-episode-s` | 單段最長錄製秒數，預設 60 秒。到時會停止並等待確認。 |
+| `--control-fps`、`--record-fps` | 遙控與錄製分別設定，預設為 30 Hz 和目標 30 FPS。兩路相機沒有新影格或時間戳偏差過大時，錄製會跳過該次取樣。 |
+| `--max-episode-s` | 單段最長錄製秒數，預設 60 秒。到時自動儲存，預設重設 60 秒後錄下一段，共 50 段。 |
 | `--ui-port` | 本機介面連接埠，程式預設 8765。上方指令明確使用 8766，瀏覽器網址須對應。 |
 
 保留的 episode 會寫入本機 **LeRobot v3** 資料集。每幀包含右腕與桌面 RGB、右臂六軸實際角度 `observation.state`，以及已送出的目標角度 `action`。兩組角度均使用弧度。
@@ -102,7 +109,7 @@ The command and state messages use `sensor_msgs/msg/JointState`. Joint names are
 ```bash
 source /opt/ros/humble/setup.bash
 export ROS_DOMAIN_ID=65 RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
-/usr/bin/python3 workspace/VLA/scripts/vla_ros2_node.py
+/usr/bin/python3 workspace/VLA/scripts/tools/vla_ros2_node.py
 ```
 
 Send a single six-joint position command and keep monitoring the selected arm:
@@ -110,7 +117,7 @@ Send a single six-joint position command and keep monitoring the selected arm:
 ```bash
 source /opt/ros/humble/setup.bash
 export ROS_DOMAIN_ID=65 RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
-/usr/bin/python3 workspace/VLA/scripts/vla_ros2_node.py --arm left --positions 0.0 0.0 0.0 0.0 0.0 0.0
+/usr/bin/python3 workspace/VLA/scripts/tools/vla_ros2_node.py --arm left --positions 0.0 0.0 0.0 0.0 0.0 0.0
 ```
 
 You can also inspect a state topic directly:

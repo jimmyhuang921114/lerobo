@@ -7,19 +7,16 @@
 
 新增的兩個節點放在同一個 `leader_controller` ROS package，分別執行、可獨立停止。不必為了兩個節點再維護兩個 package。
 
-## 建議入口：互動選單
+## 分開啟動模擬或實體控制
 
 ```bash
 cd /home/jimmy/lerobo
-bash scripts/control.sh
+bash scripts/control_real.sh
 ```
 
-選單包含：1 開啟場景、2 模擬遙控、3 實體遙控、4 模擬錄製、5 建置 Docker、0 離開。選擇後會詢問 USB 裝置與校正檔，錄製時會詢問任務和資料集位置。
+執行 `bash scripts/control_real.sh` 控制實體 Follower，或執行 `bash scripts/control_sim.sh` 啟動 Isaac Sim 並遙控虛擬手臂。切換前按 Ctrl+C 釋放 Leader。
 
-- **模擬**：終端 A 選 1 開啟場景；終端 B 選 2 遙控，或選 4 錄製。
-- **實體**：只需一個終端選 3；同時啟動 Follower 接收與 Leader 發布，不需 Isaac Sim。
-- `Ctrl+C` 停止工作。實體模式中任一節點退出，也會要求另一個停止；預設保留 Follower 扭矩，正常結束時嘗試保持位置。
-- 每次啟動只執行一個選項，不是背景服務；切換前先結束原工作。腳本會阻止透過此入口重複開啟遙控／錄製，但不能阻止手動啟動的其他程式。
+單獨校正可執行 `bash scripts/calibrate_leader.sh` 或 `bash scripts/calibrate_follower.sh`，再依終端提示操作。
 
 也可直接指定模式：
 
@@ -32,13 +29,14 @@ TASK='Pick up the bottle.' bash scripts/control.sh record
 
 上方是四種獨立用法，不要在同一終端依序全部執行。`sim` 和 `record` 仍需要另一終端先開場景。
 
-預設 Leader `/dev/ttyACM0`、Follower `/dev/ttyACM1`、右臂、ROS domain 65。可用環境變數覆蓋：
+在 `configs/recording.env` 設定 `LEADER_USB_ID` 與 `FOLLOWER_USB_ID`。從專案根目錄執行以下指令。預設右臂、ROS domain 65。
 
-```bash
-LEADER_PORT=/dev/serial/by-id/你的Leader \
-FOLLOWER_PORT=/dev/serial/by-id/你的Follower \
-bash scripts/control.sh real
-```
+| 操作 | 指令 |
+|---|---|
+| 依序校正兩支手臂 | `bash scripts/control.sh calibrate` |
+| 同時啟動實體收發 | `bash scripts/control.sh real` |
+| 只啟動實體接收端 | `bash scripts/control.sh receive` |
+| 只啟動實體發送端 | `bash scripts/control.sh send` |
 
 其他設定見 `bash scripts/control.sh --help`。校正檔與資料集要填專案內的**主機路徑**；腳本會換成容器路徑。可先執行 `bash scripts/control.sh real --dry-run` 查看命令，不開 Docker、不連硬體；dry-run 不代表硬體或校正檔已通過檢查。
 
@@ -76,13 +74,13 @@ ls -l /dev/serial/by-id/
 需要兩支手臂各自正確的校正 JSON：
 
 ```text
-calibration/my_so101_leader.json
-calibration/my_so101_follower.json
+calibration/teleoperators/so_leader/my_so101_leader.json
+calibration/robots/so_follower/my_so101_follower.json
 ```
 
 實體 Follower 的 JSON 不隨程式提供，要使用對該手臂產生的校正檔，不能複製 Leader 的檔案。節點會檢查與馬達校正是否相符，不會自動重新校正。`id` 由 JSON 檔名推得。
 
-以下假設 Leader 是 `/dev/ttyACM0`，Follower 是 `/dev/ttyACM1`；請依實際裝置替換，推薦使用 `/dev/serial/by-id/...` 穩定路徑。
+以下底層指令讀取同一份裝置設定。
 
 ## 選擇 A：控制 Isaac Sim
 
@@ -92,11 +90,12 @@ calibration/my_so101_follower.json
 ```bash
 cd /home/jimmy/lerobo
 ROS_DOMAIN_ID=65 bash docker/run.sh bash -c '
+  source /workspace/configs/recording.env &&
   cd /workspace/src/leader_controller &&
   python3 -m leader_controller.leader_publisher \
     --target sim --arm right \
-    --port /dev/ttyACM0 \
-    --calibration /workspace/calibration/my_so101_leader.json
+    --port "$LEADER_PORT" \
+    --calibration /workspace/calibration/teleoperators/so_leader/my_so101_leader.json
 '
 ```
 
@@ -111,10 +110,11 @@ ROS_DOMAIN_ID=65 bash docker/run.sh bash -c '
 ```bash
 cd /home/jimmy/lerobo
 ROS_DOMAIN_ID=65 bash docker/run.sh bash -c '
+  source /workspace/configs/recording.env &&
   cd /workspace/src/leader_controller &&
   python3 -m leader_controller.follower_receiver \
-    --port /dev/ttyACM1 \
-    --calibration /workspace/calibration/my_so101_follower.json \
+    --port "$FOLLOWER_PORT" \
+    --calibration /workspace/calibration/robots/so_follower/my_so101_follower.json \
     --arm right \
     --speed-deg-s 30 \
     --gripper-percent-s 30
@@ -126,11 +126,12 @@ ROS_DOMAIN_ID=65 bash docker/run.sh bash -c '
 ```bash
 cd /home/jimmy/lerobo
 ROS_DOMAIN_ID=65 bash docker/run.sh bash -c '
+  source /workspace/configs/recording.env &&
   cd /workspace/src/leader_controller &&
   python3 -m leader_controller.leader_publisher \
     --target real --arm right \
-    --port /dev/ttyACM0 \
-    --calibration /workspace/calibration/my_so101_leader.json
+    --port "$LEADER_PORT" \
+    --calibration /workspace/calibration/teleoperators/so_leader/my_so101_leader.json
 '
 ```
 
@@ -162,10 +163,11 @@ ROS_DOMAIN_ID=65 bash docker/run.sh bash -c '
 cd /home/jimmy/lerobo
 colcon build --packages-select leader_controller
 source install/setup.bash
-ros2 run leader_controller leader_publisher --target real --port /dev/ttyACM0 \
-  --calibration /home/jimmy/lerobo/calibration/my_so101_leader.json
-ros2 run leader_controller follower_receiver --port /dev/ttyACM1 \
-  --calibration /home/jimmy/lerobo/calibration/my_so101_follower.json
+source configs/recording.env
+ros2 run leader_controller leader_publisher --target real --port "$LEADER_PORT" \
+  --calibration /home/jimmy/lerobo/calibration/teleoperators/so_leader/my_so101_leader.json
+ros2 run leader_controller follower_receiver --port "$FOLLOWER_PORT" \
+  --calibration /home/jimmy/lerobo/calibration/robots/so_follower/my_so101_follower.json
 ```
 
 最後兩行分別在不同終端執行。不要混用不相容的 ROS/Python 環境；目前 Docker 是 Jazzy + Python 3.12，主機 Isaac Sim 的配置是 Humble。

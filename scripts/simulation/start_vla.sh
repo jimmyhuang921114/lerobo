@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -eo pipefail
 
-workspace_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
+workspace_dir=$(cd -- "$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")/../.." && pwd -P)
 isaaclab_root=${ISAACLAB_ROOT:-/home/jimmy/IsaacLab}
 isaaclab_venv=${ISAACLAB_VENV:-$isaaclab_root/env_isaaclab}
 ros_setup=${ROS_SETUP:-/opt/ros/humble/setup.bash}
@@ -18,4 +18,4 @@ source "$isaaclab_venv/bin/activate"
 export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
 export ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-65}
 cd "$isaaclab_root"
-exec ./isaaclab.sh -p "$workspace_dir/scripts/vla_scene.py" --enable_cameras --device cpu "$@"
+exec ./isaaclab.sh -p "$workspace_dir/scripts/simulation/vla_scene.py" --enable_cameras --device cpu "$@"

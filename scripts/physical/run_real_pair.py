@@ -68,10 +68,10 @@ def main():
         parser.error("Leader and Follower must use different serial devices")
     common = ["--arm", args.arm, "--fps", str(args.fps)]
     commands = [
-        [sys.executable, "-m", "leader_controller.follower_receiver",
+        [sys.executable, "-m", "leader_controller.physical.follower_receiver",
          "--port", args.follower_port, "--calibration", args.follower_calibration,
          "--speed-deg-s", str(args.speed_deg_s), "--gripper-percent-s", str(args.gripper_percent_s), *common],
-        [sys.executable, "-m", "leader_controller.leader_publisher", "--target", "real",
+        [sys.executable, "-m", "leader_controller.common.leader_publisher", "--target", "real",
          "--port", args.leader_port, "--calibration", args.leader_calibration, *common],
     ]
     return supervise(commands)
