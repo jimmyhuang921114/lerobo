@@ -7,13 +7,11 @@
 kbd{float:right;background:#101825;color:white;border:1px solid #8295ad;border-radius:4px;padding:1px 7px}#camera{margin-bottom:16px}main{max-width:none}.viewer{min-width:0;background:#101317}.viewer #camera{height:calc(100dvh - 105px);min-height:480px;margin:0}.viewer iframe{display:block}
 .stage-banner{padding:20px;background:#16283c;border:2px solid #83b8ff;border-radius:12px;margin:12px;color:#eef6ff}.stage-banner[data-recording="true"]{background:#163d34;border-color:#73ead3}.stage-title{font-size:clamp(24px,3vw,36px);font-weight:850;line-height:1.3}.stage-prompt{font-size:18px;line-height:1.5;margin:10px 0;overflow-wrap:anywhere}.stage-steps{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:12px 0 0}.stage-steps li{padding:8px 12px;border:1px solid #61738a;border-radius:8px;color:#b7c5d7}.stage-steps li[aria-current="step"]{background:#73ead3;color:#07372d;border-color:#73ead3;font-weight:800}.stage-steps li.done{color:#9ce7d5}.viewer #camera{height:calc(100dvh - 310px)}
 .stage-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px}
-.segment-timer[data-reached="true"]{background:#246451;color:#f1fff9}
-.segment-timer{padding:6px 10px;border:1px solid #6cc7b4;border-radius:8px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 </style>
 <header><div class="brand">LeRobot<span>SO-101 · 手動分回合收集</span></div><div class="header-actions"><span class="tag">本機儲存 · 不自動上傳</span><a href="#camera">相機與六軸曲線 ↓</a><span class="status" id="phase">待機</span></div></header>
 <main>
 <section class="card">
-<h1>回合控制</h1><p class="intro">待命時，移動主臂就會開始錄製。按 X 或點「標記小節結尾」切段，最後一節結束後儲存，回到待命再收下一筆。</p>
+<h1>回合控制</h1><p class="intro">待命時，移動主臂就會從動作觸發的那一幀開始錄製，也可以按 S。按 X 手動切段，最後再選擇儲存或捨棄。</p>
 <details open><summary>本次錄製裝置</summary>
 <fieldset id="hardware-fields"><div id="hardware-selects"></div>
 <button id="scan-hardware">重新掃描</button>
@@ -50,7 +48,6 @@ kbd{float:right;background:#101825;color:white;border:1px solid #8295ad;border-r
 <section class="viewer"><div class="stage-banner" id="stage-banner" role="status" aria-live="polite" aria-atomic="true">
 <div class="stage-row">
 <div class="stage-title" id="stage-title">待機 · 尚未開始錄製</div>
-<span class="segment-timer" id="segment-timer" role="timer" aria-live="off" hidden></span>
 </div>
 <p class="stage-prompt" id="stage-prompt">開始回合後，這裡會顯示目前階段與指令。</p>
 <ol class="stage-steps" id="stage-steps" aria-label="錄製階段"></ol>
@@ -121,7 +118,6 @@ function showStage(s){
  const index=Number.isInteger(s.segment)?s.segment:-1;
  const recording=!!s.active&&s.phase==='recording';
  const current=recording&&index>=0&&index<n;
- showSegmentTimer(current ? s.segment_elapsed_seconds : null);
  let title=labels[s.phase]||'待機', prompt='開始回合後，這裡會顯示目前階段與指令。';
  if(current){title='錄製中 · 第 '+(index+1)+' / '+n+' 階段';prompt=prompts[index];}
  else if(s.active&&s.phase==='waiting'){title='待命 · 等待開始下一筆';prompt='移動主臂開始錄製，也可以按 S'+(n?' · 第一階段：'+prompts[0]:'');}
@@ -143,15 +139,6 @@ function showStage(s){
   if(current&&i<index)item.className='done';
   $('stage-steps').append(item);
  }
-}
-function showSegmentTimer(elapsed){
- const timer=$('segment-timer');
- timer.hidden=!Number.isFinite(elapsed)||elapsed<0;
- if(timer.hidden){timer.textContent='';return}
- const tenths=Math.floor(elapsed*10);
- const minutes=String(Math.floor(tenths/600)).padStart(2,'0');
- const seconds=String(Math.floor(tenths/10)%60).padStart(2,'0');
- timer.textContent='本段已錄 '+minutes+':'+seconds+'.'+(tenths%10);
 }
 function render(s){showSave(s);showJoints(s);const justStopped=state.active&&!s.active;state=s;if(justStopped)loadDatasets();const active=s.active&&s.mode==='record',waiting=active&&s.phase==='waiting',recording=active&&s.phase==='recording';$('phase').textContent=labels[s.phase]||s.phase;$('count').textContent=String(s.completed||0);$('frames').textContent=String(s.frames||0);$('path').textContent=s.output||'~/lerobo/datasets/';$('log').textContent=s.log||'等待操作';$('readiness').textContent=s.readiness?.length?'尚未就緒：'+s.readiness.join('；'):active?'手臂與相機工作階段已啟動':'手臂連接埠與校正檔待檢查';$('session-start').disabled=busy||active||!$('name').value.trim()||!$('segment-count').checkValidity()||Number($('segment-count').value)!==promptValues().length||promptValues().some(v=>!v)||!!s.readiness?.length;$('episode-start').disabled=busy||!waiting;$('episode-stop').disabled=busy||!recording||!!pendingSave||!!s.stop_requested||!s.frames;$('discard').disabled=busy||!recording;$('finish').disabled=busy||!active||s.phase==='finishing';$('session-start').textContent=active?'工作階段進行中':'連接手臂並待命';updateTarget();const planned=s.parameters?.prompts||[];
 showStage(s);

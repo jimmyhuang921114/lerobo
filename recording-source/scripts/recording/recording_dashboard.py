@@ -137,7 +137,6 @@ class Session:
                         phase_started=state.get('phase_started'), parameters=self.parameters,
                         history=state.get('history', []), joints=state.get('joints', []),
                         latest=state.get('latest'), segment=state.get('segment'),
-                        segment_elapsed_seconds=state.get('segment_elapsed_seconds') if active and phase == 'recording' else None,
                         focus_status=state.get('focus_status', '中央框僅作定位參考；錄製期間不自動調焦'),
                         error=state.get('error', ''), readiness=errors,
                         command_pending=[name for name, path in (
@@ -295,6 +294,8 @@ class Session:
         with self.lock:
             if not self.active(): return
             status = self.status()
+            if self.mode == 'record' and self.parameters.get('continuous') and not emergency:
+                raise ValueError('請在面板手動標記段尾並儲存、捨棄，或在待命時結束工作階段。')
             if self.mode == 'record' and not emergency and status['phase'] in ('recording', 'resetting', 'saving'):
                 self.stop_file.touch()
             else:

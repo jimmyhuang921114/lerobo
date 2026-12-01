@@ -96,7 +96,6 @@ def run():
         config.dataset.num_episodes = 1_000_000
         take = Take(prompts)
     segment_index = 0
-    segment_started_at = None
     stop_file = Path(os.environ["LEROBOT_STOP_FILE"])
     state_file = Path(os.environ["LEROBOT_STATUS_FILE"])
     start_file = Path(os.environ.get("LEROBOT_EPISODE_START_FILE", state_file.with_name("episode-start")))
@@ -314,7 +313,7 @@ def run():
             return original_visualization(*args, **kwargs)
 
     def loop(*args, **kwargs):
-        nonlocal take, approved, control_call, segment_started_at
+        nonlocal take, approved, control_call
         control_call = (args, dict(kwargs))
         dataset = kwargs.get("dataset")
         if grouped:
@@ -327,12 +326,7 @@ def run():
             episode_stop_file.unlink(missing_ok=True)
             apply_focus(None)
             publish(phase="waiting", segment=0, frames=0, completed=dataset.num_episodes, phase_started=time.time())
-            if wait_for_manual_event(args, kwargs, recording_wait=True) != "start":
-                return
-            apply_focus(0)
-            segment_started_at = None
-            publish(phase="recording", segment=0, frames=0, phase_started=time.time(),
-                    segment_elapsed_seconds=0.0)
+            start_detector.reference = None
             kwargs["control_time_s"] = float("inf")
             try:
                 original_loop(*args, **kwargs)
@@ -351,6 +345,7 @@ def run():
                 if finish_file.exists():
                     finish_file.unlink()
                     approved = True
+                    publish(phase="saving", phase_started=time.time())
                     return
                 live_slice(args, kwargs)
             return
@@ -400,7 +395,24 @@ def run():
         return original_loop(*args, **kwargs)
 
     def add_frame(dataset, frame):
-        nonlocal region_focus, segment_started_at
+        nonlocal region_focus
+        if grouped and state["phase"] == "waiting":
+            if finish_file.exists():
+                finish_file.unlink(missing_ok=True)
+                events.update(stop_recording=True, exit_early=True)
+                publish(phase="finishing", phase_started=time.time())
+                return
+
+            names = dataset.features["action"]["names"]
+            leader = dict(zip(names, frame["action"], strict=True))
+            if not (start_file.exists() or start_detector.update(leader)):
+                return
+
+            start_file.unlink(missing_ok=True)
+            apply_focus(0)
+            # The frame that detects motion is also the first frame written.
+            publish(phase="recording", phase_started=time.time())
+
         if region_focus is not None and not center_region_enabled:
             try:
                 region_focus.update(frame["observation.images.table"], time.monotonic())
@@ -421,10 +433,6 @@ def run():
         recording_worker.frame(original_add, dataset, queued)
         result = None
         if grouped:
-            now = time.monotonic()
-            if segment_started_at is None:
-                segment_started_at = now
-            state["segment_elapsed_seconds"] = now - segment_started_at
             take.frames += 1
             manual_cut, command_error = consume_cut_request(episode_stop_file, state['completed'], take.index)
             if command_error:
@@ -442,8 +450,7 @@ def run():
                     publish(phase="marking")
                 else:
                     apply_focus(take.index)
-                    segment_started_at = None
-                    publish(segment=take.index, segment_elapsed_seconds=0.0)
+                    publish(segment=take.index)
         with guard:
             state["latest"] = latest
             state["frames"] += 1

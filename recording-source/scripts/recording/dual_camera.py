@@ -124,9 +124,11 @@ def open_cameras(which='both'):
 def check_arms():
     errors = []
     for role in ('LEADER', 'FOLLOWER'):
-        port = Path(os.environ[f'{role}_PORT'])
-        if not port.exists():
-            errors.append(f'{role} port missing: {port}')
+        selected = os.environ[f'{role}_PORT']
+        if not selected:
+            errors.append(f'{role} port not selected')
+        elif not Path(selected).is_char_device():
+            errors.append(f'{role} port missing: {selected}')
         path = Path(os.environ[f'{role}_CALIBRATION_DIR']) / (os.environ[f'{role}_ID'] + '.json')
         try:
             data = json.loads(path.read_text())
@@ -138,7 +140,7 @@ def check_arms():
         except (OSError, ValueError, AttributeError) as exc:
             errors.append(f'{role} calibration invalid: {path}: {exc}')
     leader, follower = Path(os.environ['LEADER_PORT']), Path(os.environ['FOLLOWER_PORT'])
-    if leader.exists() and follower.exists() and leader.resolve() == follower.resolve():
+    if leader.is_char_device() and follower.is_char_device() and leader.resolve() == follower.resolve():
         errors.append('Leader and follower must use different serial ports')
     return errors
 
