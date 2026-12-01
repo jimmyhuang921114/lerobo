@@ -1,0 +1,8 @@
+/.runtime/
+/calibration/
+/configs/recording.env
+/datasets/
+/logs/
+*.run
+__pycache__/
+*.pyc
