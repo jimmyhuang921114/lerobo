@@ -50,4 +50,6 @@ cd "${XDG_DATA_HOME:-$HOME/.local/share}/lerobot-recording"
 
 如果要排查面板，另開終端機執行錄製程式，再請 Codex 讀取本機 `http://127.0.0.1:18766/api/status`。拔插辨識和校正依原本的校正終端機提示操作。
 
+若容器顯示 `bwrap: No permissions to create a new namespace`，Codex 的 Linux 沙盒無法在該 Docker 環境執行 shell 指令。Thor 已驗證容器的 CLI 安裝和面板連線。要在這台 Thor 執行 Codex 的 shell 工具，可先在 Ubuntu 主機上開啟 Codex，錄製與校正仍在各自的 Docker 容器執行。
+
 要直接啟動或修改可編輯版本，請看 [原始碼說明](../recording-source/README.md)。

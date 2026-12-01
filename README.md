@@ -41,4 +41,6 @@ cd lerobo-recording/recording-source
 
 登入後，Codex 會在容器的 `/workspace` 讀寫這份原始碼，也可以讀取本機網頁面板的狀態。校正終端機和錄製網頁仍由你開啟與操作。
 
+若容器顯示 `bwrap: No permissions to create a new namespace`，Codex 的 Linux 沙盒無法在該 Docker 環境執行 shell 指令。Thor 已驗證容器的 CLI 安裝和面板連線。要在這台 Thor 執行 Codex 的 shell 工具，可先在 Ubuntu 主機上開啟 Codex，錄製與校正仍在各自的 Docker 容器執行。
+
 [原始碼與開發說明](recording-source/README.md) 列出面板、錄製流程、校正程式與設定檔的位置，也說明如何重新產生安裝包。

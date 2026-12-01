@@ -45,6 +45,8 @@ LEROBOT_RECORDING_PORT=18767 ./recording-launch.sh
 
 Codex 看到的 `/workspace` 對應這個資料夾。錄製面板開啟時，可請它讀取 `http://127.0.0.1:18766/api/status` 協助排查。瀏覽器網頁和校正提示各自顯示在 Ubuntu 的瀏覽器與校正終端機。
 
+若容器顯示 `bwrap: No permissions to create a new namespace`，Codex 的 Linux 沙盒無法在該 Docker 環境執行 shell 指令。Thor 已驗證容器的 CLI 安裝和面板連線。要在這台 Thor 執行 Codex 的 shell 工具，可先在 Ubuntu 主機上開啟 Codex，錄製與校正仍在各自的 Docker 容器執行。
+
 ## 修改位置
 
 | 想改什麼 | 檔案 |
