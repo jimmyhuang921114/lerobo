@@ -2,6 +2,17 @@
 
 在 Ubuntu 上使用 SO-101 主從臂和雙相機收集資料。桌面和手腕相機預設都是 **640×480、30 FPS**。首次啟動需要 Docker，建置錄製環境時需要網路。
 
+## 錄製網站與雙臂校正
+
+從原始碼使用時，在 `recording-source/` 開啟終端機。錄製與校正都透過 Docker 執行。
+
+| 功能 | 指令 | 操作位置 |
+| --- | --- | --- |
+| 校正兩支手臂 | `./recording-launch.sh --calibrate both` | 終端機依序引導辨識與校正主臂、從臂 |
+| 開啟錄製網站 | `./recording-launch.sh` | 在執行程式的電腦，用瀏覽器開 [http://127.0.0.1:18766/](http://127.0.0.1:18766/) |
+
+先校正兩支手臂，再開錄製網站。若面板已開，先儲存錄製並關閉程式。校正完成後，在網頁的 **本次錄製裝置** 選主臂、從臂和兩份校正檔，再按 **套用裝置**。
+
 ## 安裝並開始錄製
 
 1. 下載 [LeRobot-Recording-Linux.run](recording-release/LeRobot-Recording-Linux.run)。在 GitHub 檔案頁點 **Download raw file**。
