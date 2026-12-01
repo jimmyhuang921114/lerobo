@@ -11,7 +11,7 @@
    bash LeRobot-Recording-Linux.run --no-launch
    ```
 
-3. 從 Ubuntu 應用程式選單開啟 **LeRobot 手臂校正**。先接上兩支手臂，再依提示逐支拔插 USB 來辨識主臂與從臂。
+3. 依照下方的[主從臂校正步驟](#校正主臂和從臂)完成校正。
 4. 開啟 **LeRobot 錄製程式**。選好桌面相機、手腕相機、主從臂與校正檔，按 **套用裝置**。
 5. 進入待命後，移動主臂即可起錄，也可按 **S**。按 **X** 手動切段，完成後選擇儲存或捨棄。
 
@@ -26,9 +26,33 @@ git clone --branch recording-packages --single-branch https://github.com/jimmyhu
 cd lerobo-recording/recording-source
 ```
 
-接上兩支手臂後，先在桌面的終端機執行 `./recording-launch.sh --calibrate`。校正步驟會顯示在終端機。校正前請先正常結束錄製並關閉面板。
+進入 `recording-source/` 後，先完成下方的[主從臂校正](#校正主臂和從臂)。
 
 校正完成後執行 `./recording-launch.sh`。瀏覽器會開啟 [錄製網頁面板](http://127.0.0.1:18766/)，也可自行輸入這個網址。網頁可選相機和校正檔，並查看雙相機預覽、六軸曲線與錄製狀態。
+
+## 校正主臂和從臂
+
+校正前，先儲存正在錄製的回合並關閉錄製面板。接上兩支手臂的 USB 和電源。校正提示會顯示在終端機。
+
+- **原始碼版**：在 `recording-source/` 執行。
+
+  ```bash
+  ./recording-launch.sh --calibrate both
+  ```
+
+- **安裝版**：從 Ubuntu 應用程式選單開啟 **LeRobot 手臂校正**，或在終端機執行。
+
+  ```bash
+  bash "${XDG_DATA_HOME:-$HOME/.local/share}/lerobot-recording/recording-launch.sh" --calibrate both
+  ```
+
+1. 提示辨識主臂時，只拔主臂的 USB，按 Enter。畫面會印出裝置的 `by-id` 名稱。把同一條 USB 插回，再按 Enter。從臂也照相同步驟。使用第一次接上的裝置時，無需先填 USB 序號。
+2. 校正每支手臂時，把關節擺到終端示意圖的中間位置，按 Enter 記錄零位。接著依提示逐軸緩慢走到可安全到達的兩端，最後按 Enter 儲存。只移動提示列出來的關節，遇到阻力就停。
+3. 如果提示已有同名校正檔，按 Enter 會沿用舊檔；要重新量測則輸入 `c` 再按 Enter。
+4. 看到 `Calibration saved to` 後檢查兩支手臂都有完成。檔案分別存在啟動目錄下的 `calibration/teleoperators/so_leader/` 和 `calibration/robots/so_follower/`。
+5. 開啟錄製面板，在 **本次錄製裝置** 按 **重新掃描**。按照第一步顯示的 USB 名稱選主臂、從臂，再選對應的校正檔和兩台相機，最後按 **套用裝置**。
+
+只需要校正一支手臂時，可把指令中的 `both` 換成 `leader` 或 `follower`。
 
 ## 在 Docker 裡用 Codex
 
