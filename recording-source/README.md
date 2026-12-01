@@ -4,21 +4,46 @@
 
 ## 啟動
 
-在 Ubuntu 終端機進入本資料夾，執行：
+在 Ubuntu 確認 Docker Engine 已啟動且 `docker info` 可執行。若還沒有原始碼，先下載分支：
+
+```bash
+git clone --branch recording-packages --single-branch https://github.com/jimmyhuang921114/lerobo.git lerobo-recording
+cd lerobo-recording/recording-source
+```
+
+先在終端機跑校正，依畫面提示拔插辨識主臂與從臂：
+
+```bash
+./recording-launch.sh --calibrate
+```
+
+校正完成後，開啟錄製網頁：
 
 ```bash
 ./recording-launch.sh
 ```
 
-程式沿用 Docker 的 `lerobot:recording-slim` 映像。找不到映像時會建置，首次建置需網路。面板預設位於 `http://127.0.0.1:18766`。原本的錄製面板若占用該埠，可先正常關閉，或用這個指令開啟編輯版：
+程式沿用 Docker 的 `lerobot:recording-slim` 映像。找不到映像時會建置，首次建置需網路。面板預設位於 [http://127.0.0.1:18766/](http://127.0.0.1:18766/)。原本的錄製面板若占用該埠，可先正常關閉，或用這個指令開啟編輯版：
 
 ```bash
 LEROBOT_RECORDING_PORT=18767 ./recording-launch.sh
 ```
 
-兩個面板可以用不同埠查看，但一次只從一個面板連接相機和手臂。第一次使用此資料夾時，請在面板選擇裝置。若要沿用既有校正，可將原有 `calibration/` 複製到這裡。新錄資料存入這裡的 `datasets/`。另行啟動校正的指令是 `./recording-launch.sh --calibrate`。
+兩個面板可以用不同埠查看，但一次只從一個面板連接相機和手臂。第一次使用此資料夾時，請在面板選擇裝置。若要沿用既有校正，可將原有 `calibration/` 複製到這裡。新錄資料存入這裡的 `datasets/`。重新校正前，請先儲存錄製並關閉面板。
 
 換電腦第一次使用時，先接上兩支手臂。校正程式會依序請你只拔主臂、插回，再只拔從臂、插回，並顯示辨識到的 USB by-id 名稱。錄製面板選擇相同名稱即可。
+
+## 在 Docker 裡使用 Codex
+
+從本資料夾執行。Codex 會在獨立的 Docker 容器中執行，並保留本機登入狀態。
+
+```bash
+./codex-launch.sh --version
+./codex-launch.sh login --device-auth
+./codex-launch.sh
+```
+
+Codex 看到的 `/workspace` 對應這個資料夾。錄製面板開啟時，可請它讀取 `http://127.0.0.1:18766/api/status` 協助排查。瀏覽器網頁和校正提示各自顯示在 Ubuntu 的瀏覽器與校正終端機。
 
 ## 修改位置
 

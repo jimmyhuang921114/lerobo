@@ -17,6 +17,28 @@
 
 完整步驟請看 [安裝與操作說明](recording-release/README.md)。
 
-## 修改程式
+## 從原始碼啟動
+
+在 Ubuntu 安裝並啟動 Docker Engine，確認目前帳號能執行 `docker info`。錄製和校正都會透過 Docker 啟動，首次需要下載及建置錄製映像。
+
+```bash
+git clone --branch recording-packages --single-branch https://github.com/jimmyhuang921114/lerobo.git lerobo-recording
+cd lerobo-recording/recording-source
+```
+
+接上兩支手臂後，先在桌面的終端機執行 `./recording-launch.sh --calibrate`。校正步驟會顯示在終端機。校正前請先正常結束錄製並關閉面板。
+
+校正完成後執行 `./recording-launch.sh`。瀏覽器會開啟 [錄製網頁面板](http://127.0.0.1:18766/)，也可自行輸入這個網址。網頁可選相機和校正檔，並查看雙相機預覽、六軸曲線與錄製狀態。
+
+## 在 Docker 裡用 Codex
+
+在 `recording-source/` 開另一個終端機。首次啟動會建置 Codex 專用映像。
+
+```bash
+./codex-launch.sh login --device-auth
+./codex-launch.sh
+```
+
+登入後，Codex 會在容器的 `/workspace` 讀寫這份原始碼，也可以讀取本機網頁面板的狀態。校正終端機和錄製網頁仍由你開啟與操作。
 
 [原始碼與開發說明](recording-source/README.md) 列出面板、錄製流程、校正程式與設定檔的位置，也說明如何重新產生安裝包。

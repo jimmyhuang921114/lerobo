@@ -40,13 +40,14 @@ bash "${XDG_DATA_HOME:-$HOME/.local/share}/lerobot-recording/recording-launch.sh
 
 ## 用 Codex 協助排查（選用）
 
-在新電腦另外安裝 Codex CLI。第一次啟動時，依提示登入自己的 ChatGPT 帳號。[Codex CLI 安裝說明](https://developers.openai.com/codex/cli)
-
-錄製程式安裝完成後，可以在終端機開啟 Codex，工作目錄指向錄製程式：
+安裝程式已附上 Docker 版 Codex 的啟動腳本。首次使用時會建置 Codex 映像，然後可用裝置碼登入。
 
 ```bash
-codex -C "${XDG_DATA_HOME:-$HOME/.local/share}/lerobot-recording"
+cd "${XDG_DATA_HOME:-$HOME/.local/share}/lerobot-recording"
+./codex-launch.sh login --device-auth
+./codex-launch.sh
 ```
 
-例如可以請 Codex「幫我檢查為什麼錄製面板找不到桌面相機」。校正和錄製可直接使用各自的啟動指令。
+如果要排查面板，另開終端機執行錄製程式，再請 Codex 讀取本機 `http://127.0.0.1:18766/api/status`。拔插辨識和校正依原本的校正終端機提示操作。
 
+要直接啟動或修改可編輯版本，請看 [原始碼說明](../recording-source/README.md)。
