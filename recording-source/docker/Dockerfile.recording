@@ -1,0 +1,36 @@
+FROM ubuntu:24.04
+
+ARG WORK_UID=1000
+ARG WORK_GID=1000
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        ca-certificates ffmpeg libgomp1 python3-venv \
+    && rm -rf /var/lib/apt/lists/* \
+    && (getent group "$WORK_GID" >/dev/null || groupadd --gid "$WORK_GID" work) \
+    && if getent passwd "$WORK_UID" >/dev/null; then \
+        previous_user=$(getent passwd "$WORK_UID" | cut -d: -f1); \
+        usermod --login work --home /home/work --move-home --gid "$WORK_GID" "$previous_user"; \
+    else \
+        useradd --create-home --home-dir /home/work --uid "$WORK_UID" --gid "$WORK_GID" work; \
+    fi \
+    && install -d -o work -g "$WORK_GID" /workspace
+
+COPY configs/camera-requirements.txt /tmp/camera-requirements.txt
+RUN python3 -m venv /opt/lerobot-venv \
+    && /opt/lerobot-venv/bin/python -m pip install --no-cache-dir \
+        --no-deps --index-url https://download.pytorch.org/whl/cpu \
+        'torch==2.15.0+cpu' 'torchvision==0.29.1+cpu' 'torchcodec==0.17.0+cpu' \
+    && /opt/lerobot-venv/bin/python -m pip install --no-cache-dir \
+        'torch==2.15.0+cpu' 'torchvision==0.29.1+cpu' 'torchcodec==0.17.0+cpu' \
+        'lerobot[feetech,dataset]==0.7.0' \
+        -r /tmp/camera-requirements.txt \
+    && /opt/lerobot-venv/bin/python -m pip check \
+    && /opt/lerobot-venv/bin/python -c "import cv2, rerun, torch, torchcodec, torchvision; assert torch.version.cuda is None" \
+    && rm /tmp/camera-requirements.txt
+
+ENV PATH=/opt/lerobot-venv/bin:${PATH} \
+    HOME=/home/work \
+    LEROBOT_RECORDING_SLIM_IMAGE=1
+USER work
+WORKDIR /workspace
+CMD ["bash"]

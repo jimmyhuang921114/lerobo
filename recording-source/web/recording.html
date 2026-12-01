@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LeRobot｜手動分回合收集</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,"Noto Sans TC",system-ui,sans-serif;background:#0b1018;color:#e9edf5;--line:#29374b;--muted:#9eb0c8;--mint:#73ead3;--blue:#83b8ff;--orange:#ffb777}*{box-sizing:border-box}body{margin:0}button,input,textarea,select{font:inherit}header{padding:18px 26px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:16px}.brand{font-size:21px;font-weight:750}.brand span{color:var(--mint);font-size:15px;font-weight:450;margin-left:14px}.header-actions{display:flex;align-items:center;gap:12px}.tag,.status{border:1px solid #35465d;border-radius:24px;padding:7px 11px;font-size:13px;color:#c4d3e5}.status{color:var(--mint);background:#1b3036}main{max-width:1500px;margin:auto;padding:22px;display:grid;grid-template-columns:minmax(300px,390px) minmax(0,1fr);gap:18px;align-items:start}.card{background:#141d2a;border:1px solid var(--line);border-radius:15px;padding:20px;min-width:0}.card h1,.card h2{margin:0 0 8px}.card h1{font-size:22px}.card h2{font-size:18px}.intro,.hint{color:var(--muted);line-height:1.55;font-size:14px}.intro{margin:6px 0 18px}.hint{margin:10px 0}.field{margin:14px 0}.field label{display:block;font-size:14px;color:#c5d2e3;margin-bottom:7px}input,textarea,select{width:100%;background:#0c1421;color:#f1f5fb;border:1px solid #3b4b65;border-radius:8px;padding:10px 11px;min-height:42px}textarea{min-height:76px;resize:vertical}button{cursor:pointer;border:1px solid #40536e;border-radius:9px;padding:11px 14px;min-height:42px;background:#213049;color:#edf4ff;font-weight:650}button:disabled{opacity:.4;cursor:not-allowed}.primary{background:var(--mint);color:#07372d;border-color:var(--mint);width:100%}.episode-start{background:#246451;border-color:#39866e;width:100%;margin-top:10px}.episode-stop{background:#863940;border-color:#ad555f;width:100%;margin-top:10px}.finish{width:100%;margin-top:10px}.abort{width:100%;margin-top:8px;background:transparent;color:#d6a7ad;border-color:#65434f;font-size:13px}.warning{color:#efd7a5;background:#332b20;border:1px solid #655132;border-radius:8px;padding:11px;font-size:13px;line-height:1.55;margin:16px 0}.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}.stat{background:#101825;border:1px solid #253449;border-radius:9px;padding:12px}.stat small{color:var(--muted);font-size:12px}.stat strong{display:block;font-size:22px;margin-top:4px;font-variant-numeric:tabular-nums}.path{overflow-wrap:anywhere;color:#8bdaca;font:13px ui-monospace,monospace}.error{display:none;color:#ffc0c7;background:#3a2028;border:1px solid #77414e;border-radius:9px;padding:12px;margin:14px 0;white-space:pre-wrap;font-size:13px}.shortcut{margin-top:15px;border-top:1px solid var(--line);padding-top:10px}.shortcut summary{cursor:pointer;color:#b5c6db;font-size:14px}.key-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.key-row input{text-transform:uppercase}.legend{display:flex;gap:18px;flex-wrap:wrap;margin:8px 0 14px;color:#becbda;font-size:13px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}.plot-wrap{height:460px;background:#0a121d;border:1px solid #253449;border-radius:10px;overflow:hidden}.plot-wrap canvas{width:100%;height:100%;display:block}.chart-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px}.chart-tools select{width:auto;min-width:180px}.empty-plot{color:var(--muted);padding:18px}.foot{padding:0 26px 20px;color:#8295ad;font-size:13px}@media(max-width:900px){main{grid-template-columns:1fr;padding:14px}.plot-wrap{height:340px}header{padding:14px}.brand span{display:block;margin:4px 0 0}.header-actions{flex-wrap:wrap;justify-content:flex-end}}@media(max-width:480px){.key-row{grid-template-columns:1fr 1fr}.card{padding:16px}.header-actions .tag{display:none}}
+kbd{float:right;background:#101825;color:white;border:1px solid #8295ad;border-radius:4px;padding:1px 7px}#camera{margin-bottom:16px}main{max-width:none}.viewer{min-width:0;background:#101317}.viewer #camera{height:calc(100dvh - 105px);min-height:480px;margin:0}.viewer iframe{display:block}
+.stage-banner{padding:20px;background:#16283c;border:2px solid #83b8ff;border-radius:12px;margin:12px;color:#eef6ff}.stage-banner[data-recording="true"]{background:#163d34;border-color:#73ead3}.stage-title{font-size:clamp(24px,3vw,36px);font-weight:850;line-height:1.3}.stage-prompt{font-size:18px;line-height:1.5;margin:10px 0;overflow-wrap:anywhere}.stage-steps{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:12px 0 0}.stage-steps li{padding:8px 12px;border:1px solid #61738a;border-radius:8px;color:#b7c5d7}.stage-steps li[aria-current="step"]{background:#73ead3;color:#07372d;border-color:#73ead3;font-weight:800}.stage-steps li.done{color:#9ce7d5}.viewer #camera{height:calc(100dvh - 310px)}
+.stage-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px}
+</style>
+<header><div class="brand">LeRobot<span>SO-101 · 手動分回合收集</span></div><div class="header-actions"><span class="tag">本機儲存 · 不自動上傳</span><a href="#camera">相機與六軸曲線 ↓</a><span class="status" id="phase">待機</span></div></header>
+<main>
+<section class="card">
+<h1>回合控制</h1><p class="intro">待命時，移動主臂就會從動作觸發的那一幀開始錄製，也可以按 S。按 X 手動切段，最後再選擇儲存或捨棄。</p>
+<details open><summary>本次錄製裝置</summary>
+<fieldset id="hardware-fields"><div id="hardware-selects"></div>
+<button id="scan-hardware">重新掃描</button>
+<button id="apply-hardware">套用裝置</button>
+<p class="hint" id="hardware-note" role="status"></p></fieldset></details>
+<details id="resume-panel"><summary>接續既有資料集</summary>
+<select id="source" aria-label="選擇接續寫入的資料集"></select>
+<button id="refresh-datasets" type="button">重新載入資料集</button>
+<p class="hint" id="dataset-list-status" role="status"></p>
+<button id="resume-existing" disabled>接續寫入所選資料集</button>
+<p class="hint" id="resume-target"></p></details>
+<details open><summary>錄製設定（新建與接續共用）</summary>
+<div class="field"><label for="name">新資料集名稱（接續時不使用）</label><input id="name" maxlength="80" pattern="[A-Za-z0-9][A-Za-z0-9_-]*" required></div>
+<div class="field"><label for="segment-count">一個 episode 包含幾個小節</label><input type="number" id="segment-count" min="1" max="100" value="3"></div>
+<div id="prompts"></div>
+<button class="primary" id="session-start">連接手臂並待命</button>
+</details>
+<p id="command-feedback" class="hint" role="status" aria-live="polite"></p>
+<button class="episode-start" id="episode-start" disabled>開始這一回合 <kbd id="start-badge">S</kbd></button>
+<div id="save-feedback" role="status" aria-live="polite" style="font-size:1.1rem;color:#73ead3;font-weight:700"></div>
+<button class="episode-stop" id="episode-stop" disabled>標記段尾並儲存 <kbd id="stop-badge">X</kbd></button>
+<button class="episode-stop" id="discard" disabled>捨棄本段並待命 <kbd>D</kbd></button>
+<button class="finish" id="finish" disabled><span id="finish-label">儲存本段並結束</span> <kbd>F</kbd></button>
+<button id="cancel-recording" disabled>放棄本段並結束錄製</button>
+<p id="current-prompt" role="status"></p><div class="warning">工作階段啟動後，包含儲存期間，主臂會持續控制從臂；僅在錄製階段寫入資料。</div>
+<div class="stats"><div class="stat"><small>已儲存回合</small><strong id="count">0</strong></div><div class="stat"><small>本回合影格</small><strong id="frames">0</strong></div></div>
+<h2>錄製中的關節位置</h2><table><thead><tr><th>關節</th><th>主臂指令</th><th>從臂回讀</th></tr></thead><tbody id="joint-values"></tbody></table>
+<p class="hint">資料集位置</p><div class="path" id="path">~/lerobo/datasets/</div>
+<p class="hint" id="readiness">等待連線檢查</p>
+<details class="shortcut"><summary>設定開始／停止快捷鍵</summary><div class="key-row"><div class="field"><label for="start-key">開始回合</label><input id="start-key" maxlength="1" autocomplete="off" placeholder="S"></div><div class="field"><label for="stop-key">停止並儲存</label><input id="stop-key" maxlength="1" autocomplete="off" placeholder="X"></div></div><p class="hint" id="shortcut-note">預設 S 開始、X 停止並儲存、D 丟棄、F 執行儲存／結束按鈕；輸入框聚焦時快捷鍵不會觸發。</p></details>
+<details><summary>執行紀錄與錯誤訊息</summary><pre id="log" style="max-height:180px;overflow:auto;background:#0a121d;padding:10px;border-radius:7px;font-size:11px;white-space:pre-wrap">等待操作</pre></details>
+<div id="error" class="error" role="alert"></div>
+</section>
+<section class="viewer"><div class="stage-banner" id="stage-banner" role="status" aria-live="polite" aria-atomic="true">
+<div class="stage-row">
+<div class="stage-title" id="stage-title">待機 · 尚未開始錄製</div>
+</div>
+<p class="stage-prompt" id="stage-prompt">開始回合後，這裡會顯示目前階段與指令。</p>
+<ol class="stage-steps" id="stage-steps" aria-label="錄製階段"></ol>
+</div><div style="padding:12px">
+<strong>全景相機 · 中央定位框</strong>
+<span id="focus-status" role="status">請將藥品放在全景相機中央框內展示。</span>
+<p class="hint">中央框僅作定位參考，不會寫入影片。錄製期間使用固定焦點，不自動調焦。</p>
+</div><div id="camera"><p>連接手臂後顯示雙相機預覽</p></div></section>
+</main><div class="foot"></div>
+<script>
+const $=id=>document.getElementById(id);let state={},busy=false,lastHistory=[];
+const jointNames=['shoulder_pan','shoulder_lift','elbow_flex','wrist_flex','wrist_roll','gripper'];
+const jointLabels=['肩部旋轉','肩部俯仰','肘部','腕部俯仰','腕部旋轉','夾爪'];
+const labels={review:'等待確認整次示範',marking:'結束取樣',exporting:'已儲存，正在輸出小節影片',assembling:'正在完成整個 episode',resetting:'重設中，等待下一回合',discarding:'丟棄中',idle:'待機',starting:'連接中',initializing:'連接手臂與相機',waiting:'等待開始回合',recording:'回合錄製中',saving:'正在儲存回合',finishing:'正在結束資料集',completed:'資料集已完成',stopped:'已停止',cancelled:'已取消',error:'發生錯誤',preview:'相機預覽中'};
+const now=new Date();$('name').value='so101_'+[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0'),'_',String(now.getHours()).padStart(2,'0'),String(now.getMinutes()).padStart(2,'0'),String(now.getSeconds()).padStart(2,'0')].join('');
+function camera(s){
+  const box=$('camera'), url=s.preview_ready?'http://localhost:'+s.preview_port+'/?url='+encodeURIComponent('rerun+http://localhost:'+s.grpc_port+'/proxy'):'';
+  if((box.dataset.url||'')===url)return;
+  box.dataset.url=url;box.replaceChildren();
+  if(url){const frame=document.createElement('iframe');frame.src=url;frame.title='雙相機預覽';frame.style.cssText='width:100%;height:100%;border:0';box.append(frame)}
+  else box.textContent='等待相機連線';
+}
+function showError(s){$('error').textContent=s||'';$('error').style.display=s?'block':'none'}
+function showJoints(s){
+  const body=document.getElementById('joint-values');
+  body.replaceChildren();
+  for(const joint of s.joints || []){
+    const row=body.insertRow();row.insertCell().textContent=joint;
+    for(const role of ['leader','follower']){
+      const value=s.latest?.[role]?.[joint];
+      row.insertCell().textContent=s.active && s.phase==='recording' && Number.isFinite(value)?value.toFixed(1):'—';
+    }
+  }
+}
+function promptValues(){return Array.from($('prompts').querySelectorAll('textarea'),field=>field.value.trim())}
+function setupPrompts(){
+ const n=Number($('segment-count').value);
+ if(!Number.isInteger(n)||n<1||n>100)return;
+ const values=promptValues();$('prompts').replaceChildren();
+ for(let i=0;i<n;i++){
+   const box=document.createElement('div');box.className='field';
+   const label=document.createElement('label'),field=document.createElement('textarea');
+   field.id='prompt-'+i;label.htmlFor=field.id;label.textContent='第 '+(i+1)+' 段提示詞';
+   field.maxLength=500;field.value=values[i]||'';field.required=true;field.oninput=()=>render(state);
+   box.append(label,field);$('prompts').append(box);
+ }
+}
+$('segment-count').onchange=()=>{setupPrompts();render(state)};setupPrompts();
+let pendingSave=null;
+function showSave(s){
+ if(pendingSave && (s.name!==pendingSave.name || s.completed>pendingSave.before || s.segment>pendingSave.segment || ['assembling','completed','stopped'].includes(s.phase) || s.phase==='error'))pendingSave=null;
+ const feedback=$('save-feedback');
+ if(s.phase==='error'){feedback.textContent=s.error||'錄製工作發生錯誤，請查看紀錄';return}
+ if(s.parameters?.continuous && ['review','recording','waiting','marking','exporting'].includes(s.phase)){
+   pendingSave=null;
+   feedback.textContent=({review:'全部小節已錄完 · 請選儲存或捨棄整次',recording:'連續錄製中 · 已標記 '+s.segment+' 個切點',waiting:'待命 · 移動主臂開始錄製',marking:'停止取樣中',exporting:'episode 已儲存，正在輸出影片'})[s.phase];return
+ }
+ if(s.phase==='assembling'){feedback.textContent='小節已全部儲存，正在完成整個 episode。';return}
+ if(pendingSave || s.phase==='saving'){
+   const since=pendingSave?.time ?? s.phase_started*1000;
+   feedback.textContent='正在儲存第 '+((s.segment??s.completed??0)+1)+' 段… '+Math.max(0,Math.floor((Date.now()-since)/1000))+' 秒';
+ }else if(s.phase==='completed' && s.completed)feedback.textContent='已完成 '+s.completed+' 個 episode';
+ else if(s.phase==='waiting' && s.parameters?.prompts?.length)feedback.textContent='已確認 '+(s.segment||0)+' / '+s.parameters.prompts.length+' 小節 · 待命中';
+ else feedback.textContent=s.completed?'已儲存 '+s.completed+' 段'+(s.phase==='waiting'?' · 待命中':''):'';
+}
+function showStage(s){
+ const prompts=s.parameters?.prompts||[], n=prompts.length;
+ const index=Number.isInteger(s.segment)?s.segment:-1;
+ const recording=!!s.active&&s.phase==='recording';
+ const current=recording&&index>=0&&index<n;
+ let title=labels[s.phase]||'待機', prompt='開始回合後，這裡會顯示目前階段與指令。';
+ if(current){title='錄製中 · 第 '+(index+1)+' / '+n+' 階段';prompt=prompts[index];}
+ else if(s.active&&s.phase==='waiting'){title='待命 · 等待開始下一筆';prompt='移動主臂開始錄製，也可以按 S'+(n?' · 第一階段：'+prompts[0]:'');}
+ else if(s.active&&['review','marking','saving','assembling','exporting'].includes(s.phase)){prompt=s.phase==='review'?'本次錄製已停止，請儲存或捨棄。':'正在處理本次錄製，請稍候。';}
+ else if(s.phase==='error'){prompt=s.error||'請查看執行紀錄。';}
+ else if(!s.active){prompt='目前沒有錄製中的階段。';}
+ const signature=JSON.stringify([title,prompt,current,index,prompts]);
+ if($('stage-banner').dataset.signature===signature)return;
+ $('stage-banner').dataset.signature=signature;
+ $('stage-banner').dataset.recording=String(current);
+ $('stage-title').textContent=title;$('stage-prompt').textContent=prompt;
+ $('current-prompt').textContent=current?'第 '+(index+1)+' / '+n+' 段 · '+prompt:'';
+ $('stage-steps').replaceChildren();
+ for(let i=0;i<n;i++){
+  const item=document.createElement('li');
+  const short=/^Pick up /i.test(prompts[i])?'夾取':/^Hold /i.test(prompts[i])?'鏡頭前展示':/^Gently place /i.test(prompts[i])?'放置並返回':'階段 '+(i+1);
+  item.textContent=(current&&i<index?'✓ ':'')+(i+1)+' · '+short;item.title=prompts[i];
+  if(current&&i===index)item.setAttribute('aria-current','step');
+  if(current&&i<index)item.className='done';
+  $('stage-steps').append(item);
+ }
+}
+function render(s){showSave(s);showJoints(s);const justStopped=state.active&&!s.active;state=s;if(justStopped)loadDatasets();const active=s.active&&s.mode==='record',waiting=active&&s.phase==='waiting',recording=active&&s.phase==='recording';$('phase').textContent=labels[s.phase]||s.phase;$('count').textContent=String(s.completed||0);$('frames').textContent=String(s.frames||0);$('path').textContent=s.output||'~/lerobo/datasets/';$('log').textContent=s.log||'等待操作';$('readiness').textContent=s.readiness?.length?'尚未就緒：'+s.readiness.join('；'):active?'手臂與相機工作階段已啟動':'手臂連接埠與校正檔待檢查';$('session-start').disabled=busy||active||!$('name').value.trim()||!$('segment-count').checkValidity()||Number($('segment-count').value)!==promptValues().length||promptValues().some(v=>!v)||!!s.readiness?.length;$('episode-start').disabled=busy||!waiting;$('episode-stop').disabled=busy||!recording||!!pendingSave||!!s.stop_requested||!s.frames;$('discard').disabled=busy||!recording;$('finish').disabled=busy||!active||s.phase==='finishing';$('session-start').textContent=active?'工作階段進行中':'連接手臂並待命';updateTarget();const planned=s.parameters?.prompts||[];
+showStage(s);
+$('segment-count').disabled=active;for(const field of $('prompts').querySelectorAll('textarea'))field.disabled=active;
+$('cancel-recording').disabled=busy||!recording||!!s.stop_requested;if(s.parameters?.continuous){
+ const review=s.phase==='review';
+ $('episode-stop').firstChild.textContent='標記小節結尾 ';
+ $('discard').firstChild.textContent='捨棄整次並待命 ';
+ $('discard').disabled=busy||!(recording||review);
+ $('finish').disabled=busy||!(waiting||review);
+ $('finish-label').textContent=review?'儲存本筆並繼續收集':'結束工作階段';
+ $('cancel-recording').disabled=busy||!(recording||review);
+ $('cancel-recording').textContent='捨棄整次並結束工作階段';
+}
+if(!s.parameters?.continuous)$('finish-label').textContent='儲存本段並結束';
+$('hardware-fields').disabled=!!s.active||busy;
+if(s.command_pending?.length){
+  $('command-feedback').textContent='指令已送出，處理中：'+s.command_pending.join('、');
+  for(const id of ['episode-start','episode-stop','discard','finish','cancel-recording'])$(id).disabled=true;
+}else if(!busy){$('command-feedback').textContent=s.command_error||lastCommandError||'';}
+$('focus-status').textContent=s.focus_status||'中央框僅作定位參考；錄製期間不自動調焦。';
+if(dirtyHardware){$('session-start').disabled=true;$('resume-existing').disabled=true;$('hardware-note').textContent='裝置選擇已變更，請按套用裝置。'}
+camera(s);if(s.error)showError(s.error)}
+let refreshing=false, statusEpoch=0, lastCommandError="";
+async function refresh(){
+ if(refreshing||busy)return;
+ refreshing=true;const epoch=statusEpoch;
+ try{const r=await fetch('/api/status',{cache:'no-store'});if(!r.ok)throw Error('面板服務無法連線');const s=await r.json();if(epoch===statusEpoch&&!busy)render(s)}
+ catch(e){if(epoch===statusEpoch){$('phase').textContent='面板連線中斷';showStage({phase:'error',error:'面板連線中斷，無法確認目前階段。'});showError(e.message)}}
+ finally{refreshing=false}
+}
+async function action(path,data={}){
+ if(busy)return;
+ if((path==='episode/stop'&&!state.parameters?.continuous)||(path==='finish'&&state.phase==='recording'))pendingSave={name:state.name,before:state.completed||0,segment:state.segment,time:Date.now()};
+ busy=true;statusEpoch++;lastCommandError='';showError('');render(state);$('command-feedback').textContent='正在送出指令…';
+ try{
+  const r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json','X-Session-Token':'__CSRF_TOKEN__'},body:JSON.stringify(data)});
+  const s=await r.json();if(!r.ok)throw Error(s.error);render(s);
+  $('command-feedback').textContent=s.command_pending?.length?'指令已送出，等待執行：'+s.command_pending.join('、'):'指令已接受';
+ }catch(e){pendingSave=null;lastCommandError='操作未完成：'+e.message;showError(e.message);$('command-feedback').textContent=lastCommandError}
+ finally{busy=false;render(state);await refresh();if(!state.active)await loadDatasets()}
+}
+
+const hardwareLabels={TABLE_CAMERA_DEVICE:'全景相機',WRIST_CAMERA_DEVICE:'手腕相機',LEADER_PORT:'主臂 USB',LEADER_ID:'主臂校正檔',FOLLOWER_PORT:'從臂 USB',FOLLOWER_ID:'從臂校正檔'};
+let inventory={}, dirtyHardware=false;
+function pickProfile(role){
+  $(role+'_ID').value=inventory.profiles[role+':'+$(role+'_PORT').value]||'';
+}
+async function scanHardware(){
+  try{
+    const response=await fetch('/api/hardware');
+    if(!response.ok)throw Error('裝置清單讀取失敗');
+    inventory=await response.json();
+    const fields=$('hardware-selects');fields.replaceChildren();
+    for(const [key,label] of Object.entries(hardwareLabels)){
+      const box=document.createElement('div'), title=document.createElement('label'), select=document.createElement('select');
+      title.htmlFor=select.id=key;title.textContent=label;
+      select.add(new Option('請選擇',''));
+      for(const path of inventory.choices[key])select.add(new Option(path.split('/').pop(),path));
+      select.value=inventory.selected[key];box.append(title,select);fields.append(box);
+      select.onchange=()=>{dirtyHardware=true;if(key.endsWith('_PORT'))pickProfile(key.split('_')[0]);render(state)};
+      if(key.endsWith('_DEVICE')){
+        const button=document.createElement('button'), img=document.createElement('img');
+        button.textContent='查看畫面';img.style.maxWidth='100%';img.alt='';box.append(button,img);
+        select.addEventListener('change',()=>img.removeAttribute('src'));
+        button.onclick=async()=>{try{
+          showError('');
+          if(!select.value)throw Error('請先在這個按鈕上方選擇相機。');
+          const r=await fetch('/api/snapshot',{method:'POST',headers:{'Content-Type':'application/json','X-Session-Token':'__CSRF_TOKEN__'},body:JSON.stringify({device:select.value})});
+          const data=await r.json();if(!r.ok)throw Error(data.error);img.src=data.image;
+        }catch(e){showError(e.message)}};
+      }
+      if(key.endsWith('_PORT')){
+        const button=document.createElement('button');button.textContent='辨識這支手臂';box.append(button);
+        button.onclick=async()=>{try{
+          const ports=async()=>(await (await fetch('/api/hardware')).json()).choices[key];
+          const before=await ports();if(!confirm('請只拔下'+label+'，再按確定。'))return;
+          const after=await ports(), missing=before.filter(p=>!after.includes(p));
+          if(missing.length!==1||after.some(p=>!before.includes(p)))throw Error('無法唯一辨識，請接回後重試。');
+          if(!confirm('請接回剛才的手臂，再按確定。'))return;
+          if(!(await ports()).includes(missing[0]))throw Error('尚未看到剛才的手臂，請接回後重試。');
+          if(!Array.from(select.options).some(o=>o.value===missing[0]))select.add(new Option(missing[0].split('/').pop(),missing[0]));
+          select.value=missing[0];select.onchange();
+        }catch(e){showError(e.message)}};
+      }
+    }
+    dirtyHardware=false;render(state);
+  }catch(e){showError(e.message)}
+}
+$('scan-hardware').onclick=scanHardware;
+$('apply-hardware').onclick=async()=>{
+  try{
+    const data=Object.fromEntries(Object.keys(hardwareLabels).map(k=>[k,$(k).value]));
+    const r=await fetch('/api/hardware',{method:'POST',headers:{'Content-Type':'application/json','X-Session-Token':'__CSRF_TOKEN__'},body:JSON.stringify(data)});
+    const result=await r.json();if(!r.ok)throw Error(result.error);
+    await scanHardware();$('hardware-note').textContent='已套用裝置';showError('');render(result);
+  }catch(e){showError(e.message)}
+};
+scanHardware();
+async function loadDatasets(){
+  if(!$('resume-panel').open||$('refresh-datasets').disabled)return;
+  const refreshButton=$('refresh-datasets'), status=$('dataset-list-status');
+  refreshButton.disabled=true;
+  status.textContent='正在載入資料集…';
+  try {
+    const response=await fetch('/api/datasets',{cache:'no-store'});
+    if(!response.ok)throw Error('資料集清單載入失敗');
+    const entries=await response.json();
+    const source=$('source'), selected=source.value;
+    source.replaceChildren(new Option('請選擇資料集',''),...entries.map(item=>new Option(item.name+' · '+item.count+' 回合',item.name)));
+    if(entries.some(item=>item.name===selected))source.value=selected;
+    status.textContent=entries.length?'已載入 '+entries.length+' 個資料集':'目前沒有包含已儲存回合的資料集。';
+  } catch(e){
+    status.textContent='無法載入資料集清單，請按「重新載入資料集」再試。';
+  } finally {
+    refreshButton.disabled=false;
+    updateTarget();
+  }
+}
+function updateTarget(){
+  const name=$('source').value, prompts=promptValues(), count=$('segment-count');
+  const validPrompts=count.checkValidity()&&Number(count.value)===prompts.length&&prompts.every(Boolean);
+  $('resume-existing').disabled=busy||state.active||!name||!validPrompts;
+  $('resume-target').textContent=!name?'選擇有已儲存回合的資料集。':
+    state.active?'已選擇 '+name+'。請先結束目前的工作階段，再接續。':
+    !validPrompts?'已選擇 '+name+'。請填完錄製設定中的各段提示詞。':
+    '將寫入 datasets/'+name+'/，保留原有回合，使用下方錄製設定的分段提示詞。';
+}
+$('source').onchange=updateTarget;
+$('refresh-datasets').onclick=loadDatasets;
+$('resume-panel').ontoggle=loadDatasets;
+loadDatasets();
+$('resume-existing').onclick=()=>action('continue',{source:$('source').value,prompts:promptValues()});
+$('session-start').onclick=()=>action('start',{name:$('name').value.trim(),prompts:promptValues()});$('episode-start').onclick=()=>action('episode/start');$('episode-stop').onclick=()=>action('episode/stop',{segment:state.segment});$('discard').onclick=()=>action('episode/discard',{segment:state.segment});$('finish').onclick=()=>action('finish');
+$('cancel-recording').onclick=()=>{if(confirm(state.parameters?.continuous?'捨棄這次全部小節並結束工作階段？':'放棄本段並結束錄製？'))action('finish/discard',{segment:state.segment})};
+function updateBadges(){ $('start-badge').textContent=shortcuts[0].toUpperCase(); $('stop-badge').textContent=shortcuts[1].toUpperCase(); }
+const shortcutKey='vla.real.recording-shortcuts';let shortcuts=['s','x'];try{const saved=JSON.parse(localStorage.getItem(shortcutKey));if(Array.isArray(saved)&&saved.length===2&&saved.every(k=>typeof k==='string'&&/^[a-z0-9]$/i.test(k))&&!saved.some(k=>['d','f'].includes(k.toLowerCase()))&&saved[0].toLowerCase()!==saved[1].toLowerCase())shortcuts=saved.map(k=>k.toLowerCase())}catch{};updateBadges();$('start-key').value=shortcuts[0];$('stop-key').value=shortcuts[1];[$('start-key'),$('stop-key')].forEach(el=>el.addEventListener('change',()=>{const next=[$('start-key').value.toLowerCase(),$('stop-key').value.toLowerCase()];if(!next.every(k=>/^[a-z0-9]$/.test(k))||next[0]===next[1]||next.some(k=>['d','f'].includes(k))){$('shortcut-note').textContent='請設定兩個不同的英數鍵；D 保留給丟棄、F 保留給儲存／結束。';updateBadges();$('start-key').value=shortcuts[0];$('stop-key').value=shortcuts[1];return}shortcuts=next;updateBadges();localStorage.setItem(shortcutKey,JSON.stringify(shortcuts));$('shortcut-note').textContent=`快捷鍵已設定：${shortcuts[0].toUpperCase()} 開始、${shortcuts[1].toUpperCase()} 停止。`}));
+document.addEventListener('keydown',e=>{if(e.defaultPrevented||e.repeat||e.isComposing||e.ctrlKey||e.metaKey||e.altKey||e.target.closest('input,textarea,select,[contenteditable]'))return;const k=e.key.toLowerCase();if(k==='f'&&!$('finish').disabled){e.preventDefault();$('finish').click()}else if(k==='d'&&!$('discard').disabled){e.preventDefault();$('discard').click()}else if(k===shortcuts[0]&&!$('episode-start').disabled){e.preventDefault();$('episode-start').click()}else if(k===shortcuts[1]&&!$('episode-stop').disabled){e.preventDefault();$('episode-stop').click()}});refresh();setInterval(()=>{if(state.phase==='recording')refresh()},125);setInterval(()=>{if(state.phase!=='recording')refresh()},500);
+</script>
+</html>

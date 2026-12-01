@@ -1,0 +1,40 @@
+# LeRobot 雙相機錄製程式
+
+這是可編輯的錄製程式，包含 SO-101 主從臂校正、桌面和手腕相機、網頁錄製面板與資料集儲存。兩路錄製預設為 640×480、30 FPS。 待命時移動主臂會從觸發影格開始錄製，也可按 S 開始。按 X 手動切段，最後手動儲存或捨棄。
+
+## 啟動
+
+在 Ubuntu 終端機進入本資料夾，執行：
+
+```bash
+./recording-launch.sh
+```
+
+程式沿用 Docker 的 `lerobot:recording-slim` 映像。找不到映像時會建置，首次建置需網路。面板預設位於 `http://127.0.0.1:18766`。原本的錄製面板若占用該埠，可先正常關閉，或用這個指令開啟編輯版：
+
+```bash
+LEROBOT_RECORDING_PORT=18767 ./recording-launch.sh
+```
+
+兩個面板可以用不同埠查看，但一次只從一個面板連接相機和手臂。第一次使用此資料夾時，請在面板選擇裝置。若要沿用既有校正，可將原有 `calibration/` 複製到這裡。新錄資料存入這裡的 `datasets/`。另行啟動校正的指令是 `./recording-launch.sh --calibrate`。
+
+換電腦第一次使用時，先接上兩支手臂。校正程式會依序請你只拔主臂、插回，再只拔從臂、插回，並顯示辨識到的 USB by-id 名稱。錄製面板選擇相同名稱即可。
+
+## 修改位置
+
+| 想改什麼 | 檔案 |
+| --- | --- |
+| 相機解析度、FPS、格式、錄製門檻 | `configs/recording.env.example`；本機可複製成 `configs/recording.env` 覆寫 |
+| 網頁樣式、按鈕、快捷鍵 | `web/recording.html` |
+| 面板 API、裝置選擇、錄製工作階段 | `scripts/recording/recording_dashboard.py` |
+| 開始錄製、切段、儲存與預覽 | `scripts/recording/record_session.py`、`scripts/recording/continuous_take.py` |
+| 相機讀取與錄製參數 | `scripts/recording/dual_camera.py` |
+| 主從臂校正 | `scripts/physical/calibrate_arms.py` |
+
+修改 Python 或設定後，正常結束並重開面板。需要把改好的版本給另一台電腦時，執行：
+
+```bash
+./build-installer.sh LeRobot-Recording-Edited.run
+```
+
+安裝檔包含程式與設定範例。本機校正、私有設定、已錄資料與模型權重保留在各自的目錄。
